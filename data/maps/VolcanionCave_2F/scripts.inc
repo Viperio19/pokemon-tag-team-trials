@@ -115,6 +115,8 @@ VolcanionCave_2F_EventScript_Intro::
 	closemessage
 VolcanionCave_2F_EventScript_IntroEnd::
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	callnative UpdatePlayer2Pos
 	release
 	end

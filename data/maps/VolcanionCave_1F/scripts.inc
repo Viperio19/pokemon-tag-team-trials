@@ -114,6 +114,8 @@ VolcanionCave_1F_EventScript_IntroStartMultiplayer::
 	waitmessage
 	closemessage
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	setvar VAR_VOLCANION_CAVE_1F_STATE, 1
 	callnative UpdatePlayer2Pos
 	release
@@ -754,6 +756,8 @@ VolcanionCave_1F_EventScript_DefeatedGolem::
 	msgbox VolcanionCave_1F_Text_DidWeKillIt, MSGBOX_DEFAULT
 	setflag FLAG_DEFEATED_VOLCANION_CAVE_1F_GOLEM
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
 

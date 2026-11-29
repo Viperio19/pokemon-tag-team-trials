@@ -3305,6 +3305,8 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             if (!FlagGet(FLAG_WAIT_FOR_UPDATE_POSITION))
                 FlagSet(FLAG_RETURNING_TO_FIELD_LINK);
 
+            memset(&gReceivedP2CommandsQueue, 0, sizeof(gReceivedP2CommandsQueue));
+
             TryMoveObjectEventToMapCoords(OBJ_EVENT_ID_PLAYER_2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
             ObjectEventTurn(objEvent, arg3);
 

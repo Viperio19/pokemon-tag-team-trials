@@ -413,6 +413,7 @@ Player2_EventScript_DoLinkMulti::
 	setflag FLAG_DONT_FADE_IN_MAP
 	callnative UpdatePlayer2Pos
 	callnative SavePlayerBag
+	callnative SavePlayerParty
 	special ColosseumPlayerSpotTriggered
 	end
 
@@ -425,6 +426,7 @@ Player2_EventScript_CancelLinkBossBattle::
 Player2_EventScript_HandlePostWildBattleScript::
 	tower_closelink
 	callnative LoadPlayerBag
+	callnative LoadPlayerParty
 	setflag FLAG_DONT_FADE_OUT_MAP
 	clearflag FLAG_DONT_FADE_IN_MAP
 	setvar VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 0
@@ -438,6 +440,7 @@ Player2_EventScript_HandlePostWildBattleScript::
 Player2_EventScript_HandlePostTrainerBattleScript::
 	tower_closelink
 	callnative LoadPlayerBag
+	callnative LoadPlayerParty
 	setflag FLAG_DONT_FADE_OUT_MAP
 	clearflag FLAG_DONT_FADE_IN_MAP
 	setvar VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 0
@@ -657,6 +660,8 @@ Player2_Multiplayer_TalkFinish::
 	closemessage
 	setvar VAR_P2_INTERACTION_STATE, 0
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
 

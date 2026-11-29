@@ -163,6 +163,8 @@ VolcanionCave_3F_EventScript_Intro::
 	special WaitWeather
 	setwildbattle SPECIES_VOLCANION, 40, TRUE
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	special RemoveCameraObject
 	@ Multiplayer battle
 	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
@@ -228,6 +230,8 @@ VolcanionCave_3F_EventScript_IntroPostBattle::
 	closemessage
 VolcanionCave_3F_EventScript_IntroEnd::
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
 
@@ -1371,6 +1375,8 @@ VolcanionCave_3F_EventScript_ZinniaEnter::
 	waitmessage
 	closemessage
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
 	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
@@ -2768,6 +2774,8 @@ VolcanionCave_3F_EventScript_DiglettMagma::
 	waitmessage
 	closemessage
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
 	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
@@ -2795,6 +2803,8 @@ VolcanionCave_3F_EventScript_DiglettAqua::
 	waitmessage
 	closemessage
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
 	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
@@ -3336,6 +3346,8 @@ VolcanionCave_3F_EventScript_CramorantEatPikachu::
 
 	setvar VAR_P2_INTERACTION_STATE, 0
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
 	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
@@ -3653,6 +3665,8 @@ VolcanionCave_3F_EventScript_TeamRocketMotto::
 	waitmessage
 	closemessage
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
 	setvar VAR_SHARED_CUTSCENE_STATE, 0
 VolcanionCave_3F_EventScript_BattleTeamRocket::
@@ -3748,6 +3762,8 @@ VolcanionCave_3F_EventScript_DefeatedTeamRocket::
 	clearflag FLAG_SPAWN_VOLCANION_CAVE_3F_TEAM_ROCKET
 	setflag FLAG_TEAM_ROCKET_KNOCKED_OUT_PIKACHU
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
 
@@ -3973,6 +3989,8 @@ VolcanionCave_3F_EventScript_Credits::
 VolcanionCave_3F_EventScript_CreditsDisconnect::
 	setvar VAR_VOLCANION_CAVE_3F_STATE, 8
 	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	callnative SetWarpCurrentPosition
 	setflag FLAG_DONT_FADE_IN_MAP
 	special ReturnFromLinkRoom

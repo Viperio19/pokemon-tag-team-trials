@@ -681,6 +681,9 @@ void DoCableClubWarp(void)
     memset(&gP2CommandsToSendQueue, 0, sizeof(gP2CommandsToSendQueue));
     memset(&gReceivedP2CommandsQueue, 0, sizeof(gReceivedP2CommandsQueue));
     memset(&gReceivedP2CommandIds, 0, sizeof(gReceivedP2CommandIds));
+    memset(&gReceivedP2CommandArg1s, 0, sizeof(gReceivedP2CommandArg1s));
+    memset(&gReceivedP2CommandArg2s, 0, sizeof(gReceivedP2CommandArg2s));
+    memset(&gReceivedP2CommandArg3s, 0, sizeof(gReceivedP2CommandArg3s));
     gHasReceivedPlayer2Input = 0;
     gPlayerFacingDirection = gObjectEvents[gPlayerAvatar.objectEventId].facingDirection;
     LockPlayerFieldControls();
