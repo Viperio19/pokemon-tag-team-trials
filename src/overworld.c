@@ -3353,8 +3353,11 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             break;
         case P2_CMD_MOVE_OBJECT:
             struct ObjectEventTemplate *objectEventTemplate = GetObjectEventTemplate(arg1);
+
             SetObjEventTemplateCoords(arg1, arg2, arg3);
+            TrySpawnObjectEvent(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
             TryMoveObjectEventToMapCoords(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg2, arg3);
+
             if (objectEventTemplate->graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER || objectEventTemplate->graphicsId == OBJ_EVENT_GFX_SPECIES(PIKACHU))
             {
                 HandleBoulderActivateVictoryRoadSwitch(objectEventTemplate->graphicsId, arg2 + MAP_OFFSET, arg3 + MAP_OFFSET);
@@ -3381,7 +3384,16 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             FlagClear(FLAG_HIDE_VOLCANION_CAVE_1F_HEAT_BADGE);
             SetObjEventTemplateCoords(LOCALID_1F_DIGLETT, 34, 17);
             TryMoveObjectEventToMapCoords(LOCALID_1F_DIGLETT, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, 34, 17);
+            SetObjEventTemplateCoords(LOCALID_1F_HEAT_BADGE, 32, 20);
             TrySpawnObjectEvent(LOCALID_1F_HEAT_BADGE, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+            TryMoveObjectEventToMapCoords(LOCALID_1F_HEAT_BADGE, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, 32, 20);
+            break;
+        case P2_CMD_END_DROP_OLD_ROD:
+            VarSet(VAR_OLD_ROD_X, arg1);
+            VarSet(VAR_OLD_ROD_Y, arg2);
+            SetObjEventTemplateCoords(LOCALID_2F_OLD_ROD, arg1, arg2);
+            TrySpawnObjectEvent(LOCALID_2F_OLD_ROD, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+            TryMoveObjectEventToMapCoords(LOCALID_2F_OLD_ROD, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
             break;
         case P2_CMD_PRESS_GEMS_BUTTON:
             VarSet(VAR_TEMP_F, arg1);

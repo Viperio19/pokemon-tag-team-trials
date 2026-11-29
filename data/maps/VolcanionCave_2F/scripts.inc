@@ -246,8 +246,8 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY24::
 	waitmovement 0
 	setvar VAR_OLD_ROD_X, 29
 	setvar VAR_OLD_ROD_Y, 25
-	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	setobjectxyperm LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
+	enqueueplayer2command P2_CMD_END_DROP_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	delay 20
 	applymovement LOCALID_CAMERA, Common_Movement_WalkUp
 	waitmovement 0
@@ -300,8 +300,8 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY26::
 	waitmovement 0
 	setvar VAR_OLD_ROD_X, 17
 	setvar VAR_OLD_ROD_Y, 31
-	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	setobjectxyperm LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
+	enqueueplayer2command P2_CMD_END_DROP_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	delay 20
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_CameraMoveBackY26
 	waitmovement 0
@@ -360,8 +360,8 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY27::
 	waitmovement 0
 	setvar VAR_OLD_ROD_X, 27
 	setvar VAR_OLD_ROD_Y, 30
-	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	setobjectxyperm LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
+	enqueueplayer2command P2_CMD_END_DROP_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	delay 20
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_CameraMoveBackY27
 	waitmovement 0

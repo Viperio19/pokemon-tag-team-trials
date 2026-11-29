@@ -151,6 +151,8 @@ static void FieldCallback_RockSmash(void)
 
 bool8 FldEff_UseRockSmash(void)
 {
+    gFieldEffectArguments[4] = MOVE_ROCK_SMASH;
+
     u8 taskId = CreateFieldMoveTask();
 
     gTasks[taskId].data[8] = (u32)FieldMove_RockSmash >> 16;

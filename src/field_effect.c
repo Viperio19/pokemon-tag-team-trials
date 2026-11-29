@@ -2164,6 +2164,7 @@ static bool8 WaterfallFieldEffect_ShowMon(struct Task *task, struct ObjectEvent 
         EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         ObjectEventClearHeldMovementIfFinished(objectEvent);
         gFieldEffectArguments[0] = task->tMonId;
+        gFieldEffectArguments[4] = MOVE_WATERFALL;
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         task->tState++;
     }
@@ -3016,11 +3017,28 @@ bool8 FldEff_FieldMoveShowMon(void)
 
 #define SHOW_MON_CRY_NO_DUCKING (1 << 31)
 
+static u16 FindMonWithMove(u16 move)
+{
+    u8 i, j;
+
+    for (i = 0; i < CalculatePlayerPartyCount(); i++)
+    {
+        for (j = 0; j < MAX_MON_MOVES; j++)
+        {
+            if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_MOVE1 + j) == move)
+                return i;
+        }
+    }
+
+    return PARTY_SIZE;
+}
+
 bool8 FldEff_FieldMoveShowMonInit(void)
 {
     struct Pokemon *pokemon;
     bool32 noDucking = gFieldEffectArguments[0] & SHOW_MON_CRY_NO_DUCKING;
-    pokemon = &gParties[B_TRAINER_PLAYER][(u8)gFieldEffectArguments[0]];
+    u8 monId = FindMonWithMove(gFieldEffectArguments[4]);
+    pokemon = &gParties[B_TRAINER_PLAYER][monId < PARTY_SIZE ? monId : (u8)gFieldEffectArguments[0]];
     gFieldEffectArguments[0] = GetMonData(pokemon, MON_DATA_SPECIES);
     gFieldEffectArguments[1] = GetMonData(pokemon, MON_DATA_IS_SHINY);
     gFieldEffectArguments[2] = GetMonData(pokemon, MON_DATA_PERSONALITY);
@@ -3472,6 +3490,7 @@ static void SurfFieldEffect_ShowMon(struct Task *task)
     {
         EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         gFieldEffectArguments[0] = task->tMonId | SHOW_MON_CRY_NO_DUCKING;
+        gFieldEffectArguments[4] = MOVE_SURF;
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         task->tState++;
     }
@@ -4466,6 +4485,7 @@ static bool8 RockClimb_ShowMon(struct Task *task, struct ObjectEvent *objectEven
     {
         EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         gFieldEffectArguments[0] = task->tMonId | 0x80000000;
+        gFieldEffectArguments[4] = MOVE_ROCK_CLIMB;
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         task->tState++;
         return TRUE;
