@@ -2279,10 +2279,15 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         break;
     case EFFECT_PROTECT:
         {
-            if (aiData->items[battlerAtk] != ITEM_NONE && weather & B_WEATHER_SUN)
-            {
-                ADJUST_SCORE(-10);
-            }
+            if (aiData->hpPercents[battlerAtk] >= 50)
+                ADJUST_SCORE(-20);
+
+            if (GetBattlerPartyState(battlerAtk)->usedHeldItem == 0 || gBattleMons[battlerAtk].item != ITEM_NONE)
+                ADJUST_SCORE(-20);
+
+            if (weather & B_WEATHER_SUN)
+                ADJUST_SCORE(-20);
+
             bool32 decreased = FALSE;
             enum ProtectMethod protectMethod = GetMoveProtectMethod(move);
             switch (protectMethod)

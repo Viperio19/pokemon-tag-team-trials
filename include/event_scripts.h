@@ -759,6 +759,7 @@ extern const u8 VolcanionCave_1F_Movement_BadgeFallDown[];
 extern const u8 VolcanionCave_1F_Movement_DiglettAskNumber[];
 
 extern const u8 VolcanionCave_2F_Movement_CorsolaNoticePlayer2[];
+extern const u8 VolcanionCave_2F_Movement_CorsolaFleeMagma[];
 extern const u8 VolcanionCave_2F_Movement_CorsolaFleeUp[];
 extern const u8 VolcanionCave_2F_Movement_CorsolaFleeDown[];
 extern const u8 VolcanionCave_2F_Movement_CorsolaFleeLeft3[];

@@ -87,7 +87,7 @@ VolcanionCave_3F_OnFrame:
 	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 2, VolcanionCave_3F_EventScript_IntroPostBattle
 	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 4, VolcanionCave_3F_EventScript_DefeatedVolcanion
 	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 6, VolcanionCave_3F_EventScript_DefeatedTeamRocket
-	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 8, VolcanionCave_3F_EventScript_CreditsSequence
+	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 8, VolcanionCave_3F_EventScript_MultiplayerStartCredits
 	.2byte 0
 
 #define LOCALID_PLAYER_AQUA  VAR_0x800A
@@ -3367,8 +3367,7 @@ VolcanionCave_3F_EventScript_CramorantPlayer2::
 	@ Move to other player position
 	special SpawnCameraObject
 	fadescreen FADE_TO_BLACK
-	getobjectcurrentxy LOCALID_PLAYER_2, CURRENT_POSITION, VAR_0x8004, VAR_0x8005
-	setobjectxy LOCALID_CAMERA, VAR_0x8004, VAR_0x8005
+	setobjectxy LOCALID_CAMERA, 23, 18
 	fadescreen FADE_FROM_BLACK
 	callnative UpdateSaveBlockPosToCamera
 	special DrawWholeMapView
@@ -3979,6 +3978,8 @@ VolcanionCave_3F_EventScript_CreditsDisconnect::
 	special ReturnFromLinkRoom
 	end
 
+VolcanionCave_3F_EventScript_MultiplayerStartCredits::
+	playbgm MUS_ENCOUNTER_AQUA, FALSE
 VolcanionCave_3F_EventScript_CreditsSequence::
 	setvar VAR_VOLCANION_CAVE_3F_STATE, 9
 	setflag FLAG_DO_CREDITS_TITLE

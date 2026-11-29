@@ -3176,6 +3176,7 @@ static const u8 *const sPlayer2MovementIdToScript[] =
     // room 2
     [P2_MOVEMENT_EXCLAMATION_MARK] = Common_Movement_ExclamationMark,
     [P2_MOVEMENT_CORSOLA_NOTICE_PLAYER] = VolcanionCave_2F_Movement_CorsolaNoticePlayer2,
+    [P2_MOVEMENT_CORSOLA_FLEE_MAGMA] = VolcanionCave_2F_Movement_CorsolaFleeMagma,
     [P2_MOVEMENT_CORSOLA_FLEE_UP] = VolcanionCave_2F_Movement_CorsolaFleeUp,
     [P2_MOVEMENT_CORSOLA_FLEE_DOWN] = VolcanionCave_2F_Movement_CorsolaFleeDown,
     [P2_MOVEMENT_CORSOLA_FLEE_LEFT_3] = VolcanionCave_2F_Movement_CorsolaFleeLeft3,
