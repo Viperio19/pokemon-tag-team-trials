@@ -102,6 +102,7 @@ COMMON_DATA u16 gReceivedP2CommandArg2s[6] = {0};
 COMMON_DATA u16 gReceivedP2CommandArg3s[6] = {0};
 COMMON_DATA u16 gReceivedP2CommandsQueue[4][P2_CMD_QUEUE_SIZE] = {0};
 COMMON_DATA u16 gPreviousP2Command = 0;
+COMMON_DATA u16 gStandingStillCounter = 0;
 COMMON_DATA bool8 gHasReceivedPlayer2Input = FALSE;
 COMMON_DATA u16 gPlayerFacingDirection = 0;
 static EWRAM_DATA u8 sLinkTestDebugValuesEnabled = 0;

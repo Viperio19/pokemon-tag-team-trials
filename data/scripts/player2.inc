@@ -403,7 +403,7 @@ Player2_EventScript_DoLinkMultiTrainer::
 Player2_EventScript_DoLinkMulti::
 	closemessage
 	delay 10
-	message gText_PleaseWaitForLink
+	message gText_PleaseWaitForBatteLink
 	waitmessage
 	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, TRUE
 	waitflagorbbutton FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER
@@ -416,6 +416,10 @@ Player2_EventScript_DoLinkMulti::
 	callnative SavePlayerParty
 	special ColosseumPlayerSpotTriggered
 	end
+
+gText_PleaseWaitForBatteLink::
+	.string "Please wait for battle linkup.\n"
+	.string "… … B Button: Cancel$"
 
 Player2_EventScript_CancelLinkBossBattle::
 	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, FALSE

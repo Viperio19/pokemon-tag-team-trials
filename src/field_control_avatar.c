@@ -393,6 +393,19 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     GetPlayerPosition(&position);
     metatileBehavior = MapGridGetMetatileBehaviorAt(position.x, position.y);
 
+    if (IS_MULTIPLAYER && !IsTagTeamTrialsLinkActive())
+    {
+        if (input->pressedStartButton)
+        {
+            FlagSet(FLAG_OPENED_START_MENU);
+            PlaySE(SE_WIN_OPEN);
+            ShowStartMenu();
+            return TRUE;
+        }
+
+        return FALSE;
+    }
+
     if (CheckForTrainersWantingBattle() == TRUE)
         return TRUE;
 
