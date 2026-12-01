@@ -225,6 +225,8 @@ Text_CantSmash:
 
 EventScript_StrengthBoulder::
 	lockall
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, FALSE, EventScript_CantStrength
 	goto_if_set FLAG_SYS_USE_STRENGTH, EventScript_CheckActivatedBoulder
 	checkfieldmove FIELD_MOVE_STRENGTH, TRUE
 	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CantStrength

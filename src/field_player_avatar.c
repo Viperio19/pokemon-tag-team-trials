@@ -1085,7 +1085,7 @@ static bool8 ShouldJumpHole(s16 x, s16 y, enum Direction direction)
 
 static bool8 TryPushBoulder(s16 x, s16 y, enum Direction direction)
 {
-    if (FlagGet(FLAG_SYS_USE_STRENGTH))
+    if (FlagGet(FLAG_SYS_USE_STRENGTH) && IS_PLAYER_ONE)
     {
         u8 objectEventId = GetObjectEventIdByXY(x, y);
         u8 isPlayerOnIce = MapGridGetMetatileBehaviorAt(gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.x,

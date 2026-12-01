@@ -3514,6 +3514,8 @@ VolcanionCave_3F_Text_PikachuCry::
 
 VolcanionCave_3F_EventScript_PikachuStrengthBoulder::
 	lockall
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CantStrength
 	goto_if_set FLAG_SYS_USE_STRENGTH, VolcanionCave_3F_EventScript_AskResetPikachu
 	checkfieldmove FIELD_MOVE_STRENGTH, TRUE
 	goto_if_eq VAR_RESULT, PARTY_SIZE, VolcanionCave_3F_EventScript_CantStrength
