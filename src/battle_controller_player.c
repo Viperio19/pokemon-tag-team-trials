@@ -235,6 +235,9 @@ static void HandleInputChooseAction(enum BattlerId battler)
 {
     enum Item itemId = gBattleResources->bufferA[battler][2] | (gBattleResources->bufferA[battler][3] << 8);
 
+    if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        gSprites[gBattlerSpriteIds[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)]].invisible = FALSE;
+
     DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(battler, BOUNCE_MON, 7, 1);
 

@@ -789,6 +789,7 @@ Player2_EventScript_WaitForWarp::
 	@ Warp to 2F
 	goto_if_eq VAR_VOLCANION_CAVE_2F_STATE, 0, Player2_EventScript_Warp2F
 	@ Warp to 3F
+	setvar VAR_TEMP_F, 0
 	setvar VAR_ACTION_ON_FRAME, 2
 	setvar VAR_VOLCANION_CAVE_3F_STATE, 1
 	setflag FLAG_DONT_FADE_IN_MAP

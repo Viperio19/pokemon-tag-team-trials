@@ -222,8 +222,8 @@ VolcanionCave_3F_EventScript_IntroPostBattle::
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_IntroEnd
 	special SpawnCameraObject
 	callnative IsPlayerOne
-	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraResetToAqua
-	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraResetToMagma
+	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraMoveLeft
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveRight
 	waitmovement 0
 	special RemoveCameraObject
 	forcesave
@@ -313,12 +313,12 @@ VolcanionCave_3F_EventScript_CameraFollowMagmaTryToStopAqua::
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraFollowMagmaTryToStopAqua
 	return
 
-VolcanionCave_3F_EventScript_CameraResetToAqua::
-	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraResetToAqua
+VolcanionCave_3F_EventScript_CameraMoveLeft::
+	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveLeft
 	return
 
-VolcanionCave_3F_EventScript_CameraResetToMagma::
-	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraResetToMagma
+VolcanionCave_3F_EventScript_CameraMoveRight::
+	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveRight
 	return
 
 VolcanionCave_3F_Movement_PlayerAquaEnterCave::
@@ -478,11 +478,11 @@ VolcanionCave_3F_Movement_PlayerGetKnockedBack::
 	unlock_facing_direction
 	step_end
 
-VolcanionCave_3F_Movement_CameraResetToAqua::
+VolcanionCave_3F_Movement_CameraMoveLeft::
 	walk_left
 	step_end
 
-VolcanionCave_3F_Movement_CameraResetToMagma::
+VolcanionCave_3F_Movement_CameraMoveRight::
 	walk_right
 	step_end
 
@@ -797,8 +797,8 @@ VolcanionCave_3F_EventScript_Volcanion::
 	special RemoveCameraObject
 	special SpawnCameraObject
 	callnative IsPlayerOne
-	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraResetToAqua
-	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraResetToMagma
+	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraMoveLeft
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveRight
 	waitmovement 0
 	special RemoveCameraObject
 	release
@@ -883,6 +883,15 @@ VolcanionCave_3F_EventScript_DefeatedVolcanion::
 	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_SetLocalIdsPlayer2
 	applymovement LOCALID_PLAYER_MAGMA, Common_Movement_WalkInPlaceFasterLeft
 	applymovement LOCALID_PLAYER_AQUA, Common_Movement_WalkInPlaceFasterRight
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_WeDidIt
+	special SpawnCameraObject
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraMoveRight
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveLeft
+	waitmovement 0
+	special RemoveCameraObject
+VolcanionCave_3F_EventScript_WeDidIt::
 	waitmovement 0
 	message VolcanionCave_3F_Text_WeDidIt
 	delay 25

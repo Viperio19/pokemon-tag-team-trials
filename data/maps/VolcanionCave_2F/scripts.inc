@@ -41,7 +41,6 @@ VolcanionCave_2F_OnTransition:
 	callnative UpdateStrengthBoulderPositions
 	call_if_set FLAG_SHOWED_GOLDEEN_TO_GOLDEEN_GRUNT, VolcanionCave_2F_EventScript_MoveGoldeenGrunt
 	call_if_ne VAR_VOLCANION_CAVE_2F_CORSOLA_X, 0, VolcanionCave_2F_EventScript_TryUpdateCorsolaPos
-	call_if_unset FLAG_CORSOLA_NOTICED_PLAYER, VolcanionCave_2F_EventScript_CorsolaTurnRight
 	end
 
 VolcanionCave_2F_EventScript_MoveGoldeenGrunt::
@@ -1143,10 +1142,6 @@ VolcanionCave_2F_Movement_BoulderSlideDown::
 	jump_down
 	step_end
 
-VolcanionCave_2F_EventScript_CorsolaTurnRight::
-	turnobject LOCALID_2F_CORSOLA, DIR_EAST
-	return
-
 VolcanionCave_2F_EventScript_TryUpdateCorsolaPos::
 	callnative IsMultiplayer
 	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_UpdateCorsolaPos
@@ -1161,7 +1156,6 @@ VolcanionCave_2F_EventScript_UpdateCorsolaPos::
 
 VolcanionCave_2F_EventScript_CorsolaFacePlayer::
 	lock
-	setflag FLAG_CORSOLA_NOTICED_PLAYER
 	playse SE_ICE_CRACK
 	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaNoticePlayer, P2_MOVEMENT_CORSOLA_NOTICE_PLAYER
 	waitmovement 0
@@ -1199,7 +1193,6 @@ VolcanionCave_2F_EventScript_CorsolaFleeMagma::
 	playmoncry SPECIES_CORSOLA, CRY_MODE_ENCOUNTER
 	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeMagma, P2_MOVEMENT_CORSOLA_FLEE_MAGMA
 	waitmovement
-	msgbox VolcanionCave_2F_Text_CorsolaFled, MSGBOX_DEFAULT
 	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_X, 24
 	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_Y, 20
 	setobjectxyperm LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
@@ -1210,6 +1203,7 @@ VolcanionCave_2F_EventScript_CorsolaFleeMagma::
 
 	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 1
 	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 1
+	msgbox VolcanionCave_2F_Text_CorsolaFled, MSGBOX_DEFAULT
 	release
 	end
 
