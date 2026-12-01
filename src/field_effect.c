@@ -2161,8 +2161,10 @@ static bool8 WaterfallFieldEffect_ShowMon(struct Task *task, struct ObjectEvent 
     LockPlayerFieldControls();
     if (!ObjectEventIsMovementOverridden(objectEvent))
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         ObjectEventClearHeldMovementIfFinished(objectEvent);
         gFieldEffectArguments[0] = task->tMonId;
+        gFieldEffectArguments[4] = MOVE_WATERFALL;
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         task->tState++;
     }
@@ -2181,6 +2183,7 @@ static bool8 WaterfallFieldEffect_WaitForShowMon(struct Task *task, struct Objec
 
 static bool8 WaterfallFieldEffect_RideUp(struct Task *task, struct ObjectEvent *objectEvent)
 {
+    TrySetPlayer2DirectionCommand(P2_CMD_WALK_SLOW, DIR_NORTH);
     ObjectEventSetHeldMovement(objectEvent, GetWalkSlowMovementAction(DIR_NORTH));
     task->tState++;
     return FALSE;
@@ -3014,11 +3017,28 @@ bool8 FldEff_FieldMoveShowMon(void)
 
 #define SHOW_MON_CRY_NO_DUCKING (1 << 31)
 
+static u16 FindMonWithMove(u16 move)
+{
+    u8 i, j;
+
+    for (i = 0; i < CalculatePlayerPartyCount(); i++)
+    {
+        for (j = 0; j < MAX_MON_MOVES; j++)
+        {
+            if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_MOVE1 + j) == move)
+                return i;
+        }
+    }
+
+    return PARTY_SIZE;
+}
+
 bool8 FldEff_FieldMoveShowMonInit(void)
 {
     struct Pokemon *pokemon;
     bool32 noDucking = gFieldEffectArguments[0] & SHOW_MON_CRY_NO_DUCKING;
-    pokemon = &gParties[B_TRAINER_PLAYER][(u8)gFieldEffectArguments[0]];
+    u8 monId = FindMonWithMove(gFieldEffectArguments[4]);
+    pokemon = &gParties[B_TRAINER_PLAYER][monId < PARTY_SIZE ? monId : (u8)gFieldEffectArguments[0]];
     gFieldEffectArguments[0] = GetMonData(pokemon, MON_DATA_SPECIES);
     gFieldEffectArguments[1] = GetMonData(pokemon, MON_DATA_IS_SHINY);
     gFieldEffectArguments[2] = GetMonData(pokemon, MON_DATA_PERSONALITY);
@@ -3468,7 +3488,9 @@ static void SurfFieldEffect_ShowMon(struct Task *task)
     objectEvent = &gObjectEvents[gPlayerAvatar.objectEventId];
     if (ObjectEventCheckHeldMovementStatus(objectEvent))
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         gFieldEffectArguments[0] = task->tMonId | SHOW_MON_CRY_NO_DUCKING;
+        gFieldEffectArguments[4] = MOVE_SURF;
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         task->tState++;
     }
@@ -3500,6 +3522,7 @@ static void SurfFieldEffect_End(struct Task *task)
     struct ObjectEvent *followerObject = GetFollowerObject();
     if (ObjectEventClearHeldMovementIfFinished(objectEvent))
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         EnqueuePlayer2CommandToSend(P2_CMD_END_USE_SURF, 0, 0, 0);
         gPlayerAvatar.preventStep = FALSE;
         gPlayerAvatar.flags &= ~PLAYER_AVATAR_FLAG_CONTROLLABLE;
@@ -4460,7 +4483,9 @@ static bool8 RockClimb_ShowMon(struct Task *task, struct ObjectEvent *objectEven
 {
     if (ObjectEventCheckHeldMovementStatus(objectEvent))
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         gFieldEffectArguments[0] = task->tMonId | 0x80000000;
+        gFieldEffectArguments[4] = MOVE_ROCK_CLIMB;
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         task->tState++;
         return TRUE;
@@ -4491,6 +4516,7 @@ static bool8 RockClimb_WaitJumpOnRockClimbBlob(struct Task *task, struct ObjectE
 {
     if (ObjectEventClearHeldMovementIfFinished(objectEvent))
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         EnqueuePlayer2CommandToSend(P2_CMD_BOB_ROCK_CLIMB, 0, 0, 0);
         SetSurfBlob_BobState(objectEvent->fieldEffectSpriteId, BOB_PLAYER_AND_MON);
         switch (objectEvent->facingDirection)
@@ -4588,6 +4614,7 @@ static bool8 RockClimb_StopRockClimbInit(struct Task *task, struct ObjectEvent *
     }
 
     RockClimbDust(objectEvent, DIR_NONE);   //dust on final spot
+    EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
     TrySetPlayer2DirectionCommand(P2_CMD_JUMP_AFTER_ROCK_CLIMB, objectEvent->movementDirection);
     ObjectEventSetHeldMovement(objectEvent, GetJumpSpecialMovementAction(sRockClimbMovement[objectEvent->movementDirection].jumpDir));
     SetSurfBlob_BobState(objectEvent->fieldEffectSpriteId, BOB_NONE);
@@ -4600,6 +4627,7 @@ static bool8 RockClimb_WaitStopRockClimb(struct Task *task, struct ObjectEvent *
     struct ObjectEvent *followerObject = GetFollowerObject();
     if (ObjectEventClearHeldMovementIfFinished(objectEvent))
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         TrySetPlayer2DirectionCommand(P2_CMD_END_USE_ROCK_CLIMB, objectEvent->facingDirection);
         ObjectEventSetGraphicsId(objectEvent, GetPlayerAvatarGraphicsIdByStateId(PLAYER_AVATAR_STATE_NORMAL));
         ObjectEventSetHeldMovement(objectEvent, GetFaceDirectionMovementAction(objectEvent->facingDirection));

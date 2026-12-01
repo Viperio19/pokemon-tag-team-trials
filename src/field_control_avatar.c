@@ -393,6 +393,19 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     GetPlayerPosition(&position);
     metatileBehavior = MapGridGetMetatileBehaviorAt(position.x, position.y);
 
+    if (IS_MULTIPLAYER && !IsTagTeamTrialsLinkActive())
+    {
+        if (input->pressedStartButton)
+        {
+            FlagSet(FLAG_OPENED_START_MENU);
+            PlaySE(SE_WIN_OPEN);
+            ShowStartMenu();
+            return TRUE;
+        }
+
+        return FALSE;
+    }
+
     if (CheckForTrainersWantingBattle() == TRUE)
         return TRUE;
 
@@ -458,18 +471,27 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     if (VarGet(VAR_GOLEM_ROCK_SLIDE_STATE) != 1 && input->pressedSelectButton && UseRegisteredKeyItemOnField() == TRUE)
         return TRUE;
 
-    // TARC - Switch characters when pressing R
-    if (VarGet(VAR_GOLEM_ROCK_SLIDE_STATE) != 1 && input->pressedRButton && !(IS_MULTIPLAYER) && !FlagGet(FLAG_DOING_CREDITS))
+    // TARC - Switch characters (singleplayer) or resync (multiplayer) when pressing R
+    if (input->pressedRButton)
     {
-        if (FlagGet(FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER))
+        if (IS_MULTIPLAYER)
         {
-            ScriptContext_SetupScript(EventScript_Player2_ReadyToBattle);
-            return TRUE;
-        }
-        else
+            if (IsTagTeamTrialsLinkActive())
+            {
+                ScriptContext_SetupScript(EventScript_Player2_Resync);
+            }
+        } else if (VarGet(VAR_GOLEM_ROCK_SLIDE_STATE) != 1 && !FlagGet(FLAG_DOING_CREDITS))
         {
-            SwitchCharacters();
-            return TRUE;
+            if (FlagGet(FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER))
+            {
+                ScriptContext_SetupScript(EventScript_Player2_ReadyToBattle);
+                return TRUE;
+            }
+            else
+            {
+                SwitchCharacters();
+                return TRUE;
+            }
         }
     }
 
@@ -1193,7 +1215,10 @@ static bool8 TryArrowWarp(struct MapPosition *position, u16 metatileBehavior, en
     {
         if (IsTagTeamTrialsLinkActive())
         {
-            ScriptContext_SetupScript(EventScript_Player2_PleaseDontLeave);
+            if (gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_VOLCANION_CAVE_1F))
+                ScriptContext_SetupScript(EventScript_Player2_PleaseDontLeave);
+            else
+                ScriptContext_SetupScript(EventScript_Player2_TryResetMap);
             return TRUE;
         }
         StorePlayerStateAndSetupWarp(position, warpEventId);
@@ -1224,7 +1249,7 @@ static bool8 TryStartWarpEventScript(struct MapPosition *position, u16 metatileB
     {
         if (IS_MULTIPLAYER)
         {
-            ScriptContext_SetupScript(EventScript_Player2_EndOfDemo);
+            ScriptContext_SetupScript(EventScript_Player2_Warp);
             return TRUE;
         }
         StoreInitialPlayerAvatarState();
@@ -1663,14 +1688,14 @@ void HandleBoulderFallThroughHole(struct ObjectEvent * object)
     }
 }
 
-void HandleBoulderActivateVictoryRoadSwitch(struct ObjectEvent *boulder, u16 x, u16 y)
+void HandleBoulderActivateVictoryRoadSwitch(u16 graphicsId, u16 x, u16 y)
 {
     int i;
     const struct CoordEvent * events = gMapHeader.events->coordEvents;
     int n = gMapHeader.events->coordEventCount;
 
     if (MapGridGetMetatileBehaviorAt(x, y) == MB_STRENGTH_BUTTON
-     || (MapGridGetMetatileBehaviorAt(x, y) == MB_PIKACHU_BUTTON && boulder->graphicsId == OBJ_EVENT_GFX_SPECIES(PIKACHU)))
+     || (MapGridGetMetatileBehaviorAt(x, y) == MB_PIKACHU_BUTTON && graphicsId == OBJ_EVENT_GFX_SPECIES(PIKACHU)))
     {
         for (i = 0; i < n; i++)
         {

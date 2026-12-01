@@ -308,11 +308,13 @@ static const u8 gJPText_No1MSubCircuit[] = _("1Mサブきばんが ささって�
 static const u8 gText_BatteryRunDry[] = _("The internal battery has run dry.\nThe game can be played.\pHowever, clock-based events will\nno longer occur.");
 
 static const u8 gText_MainMenuNewGame[] = _("NEW GAME");
-static const u8 gText_MainMenuNewSingleplayerGame[] = _("NEW SINGLEPLAYER GAME (v2.0.3)");
-static const u8 gText_MainMenuNewMultiplayerGame[] = _("NEW MULTIPLAYER GAME (DEMO)");
+static const u8 gText_MainMenuNewSingleplayerGame[] = _("NEW SINGLEPLAYER GAME (v3.0.0)");
+static const u8 gText_MainMenuNewMultiplayerGame[] = _("NEW MULTIPLAYER GAME (EXPERIMENTAL)");
 static const u8 gText_MainMenuPlayer1[] = _("PLAYER 1 ({COLOR BLUE}TEAM AQUA{COLOR DARK_GRAY})");
 static const u8 gText_MainMenuPlayer2[] = _("PLAYER 2 ({COLOR RED}TEAM MAGMA{COLOR DARK_GRAY})");
 static const u8 gText_MainMenuContinue[] = _("CONTINUE");
+static const u8 gText_MainMenuContinueSingleplayer[] = _("CONTINUE (SINGLEPLAYER)");
+static const u8 gText_MainMenuContinueMultiplayer[] = _("CONTINUE (MULTIPLAYER)");
 static const u8 gText_MainMenuOption[] = _("OPTION");
 static const u8 gText_MainMenuMysteryGift[] = _("MYSTERY GIFT");
 static const u8 gText_MainMenuMysteryGift2[] = _("MYSTERY GIFT");
@@ -720,7 +722,7 @@ static void Task_MainMenuCheckSaveFile(u8 taskId)
         if (sLoadMultiplayerMainMenu)
         {
             tMenuType = MULTIPLAYER_MENU;
-            sLoadMultiplayerMainMenu = 0;
+            sLoadMultiplayerMainMenu = FALSE;
             sCurrItemAndOptionMenuCheck = 0;
             gTasks[taskId].func = Task_MainMenuCheckBattery;
         }
@@ -904,7 +906,7 @@ static void Task_DisplayMainMenu(u8 taskId)
             FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
             FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
             FillWindowPixelBuffer(5, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
+            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, IS_MULTIPLAYER ? gText_MainMenuContinueMultiplayer : gText_MainMenuContinueSingleplayer);
             AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewSingleplayerGame);
             AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewMultiplayerGame);
             AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
@@ -1206,7 +1208,6 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
             gTasks[taskId].func = Task_NewGameSpeech_Init;
             break;
         case ACTION_NEW_MULTIPLAYER_GAME:
-            gSaveBlock2Ptr->isMultiplayer = TRUE;
             sLoadMultiplayerMainMenu = TRUE;
             gPlttBufferUnfaded[0] = RGB_BLACK;
             gPlttBufferFaded[0] = RGB_BLACK;
@@ -1214,12 +1215,14 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
             DestroyTask(taskId);
             break;
         case ACTION_PLAYER_1:
+            gSaveBlock2Ptr->isMultiplayer = TRUE;
             gSaveBlock2Ptr->player = 0;
             gPlttBufferUnfaded[0] = RGB_BLACK;
             gPlttBufferFaded[0] = RGB_BLACK;
             gTasks[taskId].func = Task_NewGameSpeech_Init;
             break;
         case ACTION_PLAYER_2:
+            gSaveBlock2Ptr->isMultiplayer = TRUE;
             gSaveBlock2Ptr->player = 1;
             gPlttBufferUnfaded[0] = RGB_BLACK;
             gPlttBufferFaded[0] = RGB_BLACK;

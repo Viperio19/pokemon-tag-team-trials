@@ -10,8 +10,7 @@ VolcanionCave_2F_OnLoad::
 	call_if_eq VAR_VOLCANION_CAVE_2F_STRENGTH_BUTTON_2, 100, VolcanionCave_2F_EventScript_RemoveRockBarrier2
 	call_if_eq VAR_VOLCANION_CAVE_2F_STRENGTH_BUTTON_3, 100, VolcanionCave_2F_EventScript_RemoveRockBarrier3
 	call_if_eq VAR_VOLCANION_CAVE_2F_STRENGTH_BUTTON_4, 100, VolcanionCave_2F_EventScript_RemoveRockBarrier4
-	call_if_eq VAR_TEMP_F, 0, VolcanionCave_2F_EventScript_SetMetatilesRedButtonPressed
-	call_if_eq VAR_TEMP_F, 1, VolcanionCave_2F_EventScript_SetMetatilesBlueButtonPressed
+	callnative UpdateGemMetatiles
 	end
 
 VolcanionCave_2F_EventScript_RemoveRockBarrier1::
@@ -41,7 +40,7 @@ VolcanionCave_2F_EventScript_RemoveRockBarrier4::
 VolcanionCave_2F_OnTransition:
 	callnative UpdateStrengthBoulderPositions
 	call_if_set FLAG_SHOWED_GOLDEEN_TO_GOLDEEN_GRUNT, VolcanionCave_2F_EventScript_MoveGoldeenGrunt
-	call_if_ne VAR_VOLCANION_CAVE_2F_CORSOLA_X, 0, VolcanionCave_2F_EventScript_UpdateCorsolaPos
+	call_if_ne VAR_VOLCANION_CAVE_2F_CORSOLA_X, 0, VolcanionCave_2F_EventScript_TryUpdateCorsolaPos
 	end
 
 VolcanionCave_2F_EventScript_MoveGoldeenGrunt::
@@ -55,6 +54,7 @@ VolcanionCave_2F_OnWarp:
 VolcanionCave_2F_EventScript_InitObjects::
 	callnative TrySpawnPlayer2
 	setvar VAR_TEMP_1, 1
+	call_if_eq VAR_VOLCANION_CAVE_2F_STATE, 2, VolcanionCave_2F_EventScript_HidePlayers
 	call_if_ne VAR_OLD_ROD_STATE, 2, VolcanionCave_2F_EventScript_RemoveOldRod
 	call_if_eq VAR_OLD_ROD_STATE, 2, VolcanionCave_2F_EventScript_SetOldRodPosition
 	end
@@ -69,10 +69,17 @@ VolcanionCave_2F_EventScript_SetOldRodPosition::
 	callnative SetOldRodBob
 	return
 
+VolcanionCave_2F_EventScript_HidePlayers::
+	hideobjectat LOCALID_PLAYER_2, MAP_VOLCANION_CAVE_2F
+	hideplayer
+	return
+
 VolcanionCave_2F_OnFrame:
 	map_script_2 VAR_ACTION_ON_FRAME, 1, Player2_EventScript_Save
-	map_script_2 VAR_ACTION_ON_FRAME, 2, Player2_EventScript_FastConnectForMultiplayerBattle
+	map_script_2 VAR_ACTION_ON_FRAME, 2, Player2_EventScript_Reconnect
+	map_script_2 VAR_P2_INTERACTION_STATE, 10, EventScript_Player2_Warp
 	map_script_2 VAR_VOLCANION_CAVE_2F_STATE, 0, VolcanionCave_2F_EventScript_EnterCave
+	map_script_2 VAR_VOLCANION_CAVE_2F_STATE, 2, VolcanionCave_2F_EventScript_EnterCaveMultiplayer
 	map_script_2 VAR_OLD_ROD_STATE, 10, VolcanionCave_2F_EventScript_DropOldRod
 	.2byte 0
 
@@ -82,10 +89,14 @@ VolcanionCave_2F_OnFrame:
 VolcanionCave_2F_EventScript_EnterCave::
 	lock
 	setvar VAR_VOLCANION_CAVE_2F_STATE, 1
+	callnative IsMultiplayer
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_EnterCaveMultiplayer
 	callnative IsPlayerOne
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_PlayersEnter
 	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_PlayersEnter2
 VolcanionCave_2F_EventScript_Intro::
+	setvar VAR_VOLCANION_CAVE_2F_STATE, 3
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
 	delay 30
 	applymovement LOCALID_PLAYER_MAGMA, Common_Movement_WalkInPlaceFasterLeft
 	applymovement LOCALID_PLAYER_AQUA, Common_Movement_WalkInPlaceFasterRight
@@ -96,12 +107,47 @@ VolcanionCave_2F_EventScript_Intro::
 	waitmovement 0
 	waitmessage
 	closemessage
-	delay 30
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_IntroEnd
+	delay 10
 	forcesave
 	closemessage
+VolcanionCave_2F_EventScript_IntroEnd::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	callnative UpdatePlayer2Pos
 	release
 	end
+
+VolcanionCave_2F_EventScript_EnterCaveMultiplayer::
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_PlayerAquaEnterMultiplayer
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_PlayerMagmaEnterMultiplayer
+	end
+
+VolcanionCave_2F_EventScript_PlayerAquaEnterMultiplayer::
+	setvar LOCALID_PLAYER_AQUA, LOCALID_PLAYER
+	setvar LOCALID_PLAYER_MAGMA, LOCALID_PLAYER_2
+	goto VolcanionCave_2F_EventScript_PlayersEnterMultiplayer
+	end
+
+VolcanionCave_2F_EventScript_PlayerMagmaEnterMultiplayer::
+	setvar LOCALID_PLAYER_AQUA, LOCALID_PLAYER_2
+	setvar LOCALID_PLAYER_MAGMA, LOCALID_PLAYER
+	goto VolcanionCave_2F_EventScript_PlayersEnterMultiplayer
+	end
+
+VolcanionCave_2F_EventScript_PlayersEnterMultiplayer::
+	applymovement LOCALID_PLAYER_AQUA, VolcanionCave_2F_Movement_Player2Enter
+	waitmovement 0
+	applymovement LOCALID_PLAYER_AQUA, VolcanionCave_2F_Movement_PlayerAquaEnterCave
+	waitmovement 0
+	applymovement LOCALID_PLAYER_MAGMA, VolcanionCave_2F_Movement_Player2Enter
+	waitmovement 0
+	applymovement LOCALID_PLAYER_MAGMA, VolcanionCave_2F_Movement_PlayerMagmaEnterCave
+	waitmovement 0
+	goto VolcanionCave_2F_EventScript_Intro
 
 VolcanionCave_2F_Text_IntroName::
 	.string "{SPEAKER NAME_PLAYER_AQUA COLOR_AQUA}So, you got a name?\p"
@@ -169,6 +215,7 @@ VolcanionCave_2F_EventScript_DropOldRod::
 	clearflag FLAG_DISABLE_OLD_ROD_BOB
     clearflag FLAG_HIDE_VOLCANION_CAVE_2F_OLD_ROD
     setflag FLAG_DROPPED_VOLCANION_CAVE_2F_OLD_ROD
+	enqueueplayer2command P2_CMD_ADD_OBJECT, LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	addobject LOCALID_2F_OLD_ROD
 	callnative SetOldRodBob
 	removeitem ITEM_OLD_ROD
@@ -187,18 +234,19 @@ VolcanionCave_2F_EventScript_MessageDroppedRod::
 
 VolcanionCave_2F_EventScript_OldRodCurrentsY24::
 	special SpawnCameraObject
-	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodFloatY24
+	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodFloatY24, P2_MOVEMENT_OLD_ROD_FLOAT_Y24
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_OldRodFloatY24
 	waitmovement 0
 	callnative StopOldRodBob
 	playse SE_LEDGE
-	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodJumpY24
+	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodJumpY24, P2_MOVEMENT_OLD_ROD_JUMP_Y24
 	waitmovement 0
 	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceDown
 	waitmovement 0
 	setvar VAR_OLD_ROD_X, 29
 	setvar VAR_OLD_ROD_Y, 25
 	setobjectxyperm LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
+	enqueueplayer2command P2_CMD_END_DROP_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	delay 20
 	applymovement LOCALID_CAMERA, Common_Movement_WalkUp
 	waitmovement 0
@@ -209,6 +257,7 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY24::
 	end
 
 VolcanionCave_2F_Movement_OldRodFloatY24::
+	levitate
 	walk_left
 	walk_left
 	walk_left
@@ -225,6 +274,7 @@ VolcanionCave_2F_Movement_OldRodFloatY24::
 	step_end
 
 VolcanionCave_2F_Movement_OldRodJumpY24::
+	stop_levitate
 	jump_right
 	step_end
 
@@ -240,16 +290,17 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY25::
 
 VolcanionCave_2F_EventScript_OldRodCurrentsY26::
 	special SpawnCameraObject
-	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodFloatY26
+	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodFloatY26, P2_MOVEMENT_OLD_ROD_FLOAT_Y26
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_OldRodFloatY26
 	waitmovement 0
 	callnative StopOldRodBob
 	playse SE_LEDGE
-	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodJumpY26
+	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodJumpY26, P2_MOVEMENT_OLD_ROD_JUMP_Y26
 	waitmovement 0
 	setvar VAR_OLD_ROD_X, 17
 	setvar VAR_OLD_ROD_Y, 31
 	setobjectxyperm LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
+	enqueueplayer2command P2_CMD_END_DROP_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	delay 20
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_CameraMoveBackY26
 	waitmovement 0
@@ -260,6 +311,7 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY26::
 	end
 
 VolcanionCave_2F_Movement_OldRodFloatY26::
+	levitate
 	walk_left
 	walk_left
 	walk_left
@@ -278,6 +330,7 @@ VolcanionCave_2F_Movement_OldRodFloatY26::
 	step_end
 
 VolcanionCave_2F_Movement_OldRodJumpY26::
+	stop_levitate
 	jump_left
 	step_end
 
@@ -301,12 +354,13 @@ VolcanionCave_2F_Movement_CameraMoveBackY26::
 
 VolcanionCave_2F_EventScript_OldRodCurrentsY27::
 	special SpawnCameraObject
-	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodFloatY27
+	applymovement LOCALID_2F_OLD_ROD, VolcanionCave_2F_Movement_OldRodFloatY27, P2_MOVEMENT_OLD_ROD_FLOAT_Y27
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_OldRodFloatY27
 	waitmovement 0
 	setvar VAR_OLD_ROD_X, 27
 	setvar VAR_OLD_ROD_Y, 30
 	setobjectxyperm LOCALID_2F_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
+	enqueueplayer2command P2_CMD_END_DROP_OLD_ROD, VAR_OLD_ROD_X, VAR_OLD_ROD_Y
 	delay 20
 	applymovement LOCALID_CAMERA, VolcanionCave_2F_Movement_CameraMoveBackY27
 	waitmovement 0
@@ -317,6 +371,7 @@ VolcanionCave_2F_EventScript_OldRodCurrentsY27::
 	end
 
 VolcanionCave_2F_Movement_OldRodFloatY27::
+	levitate
 	walk_left
 	walk_down
 	walk_fast_down
@@ -350,7 +405,7 @@ VolcanionCave_2F_Text_DroppedRodFloatedSuccessfully::
 
 VolcanionCave_2F_EventScript_AquaGruntF::
 	lock
-	applymovement LOCALID_2F_AQUA_GRUNT_F, Common_Movement_FacePlayer
+	applymovement LOCALID_2F_AQUA_GRUNT_F, Common_Movement_FacePlayer, P2_MOVEMENT_FACE_PLAYER_2
 	waitmovement 0
 	callnative IsPlayerOne
 	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_AquaGruntFMagmaPlayer
@@ -406,7 +461,7 @@ VolcanionCave_2F_Text_NoRepels::
 
 VolcanionCave_2F_EventScript_Diglett::
 	lock
-	applymovement LOCALID_2F_DIGLETT, Common_Movement_FacePlayer
+	applymovement LOCALID_2F_DIGLETT, Common_Movement_FacePlayer, P2_MOVEMENT_FACE_PLAYER_2
 	waitmovement
 	callnative IsPlayerOne
 	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_DiglettMagma
@@ -484,7 +539,7 @@ VolcanionCave_2F_Text_AgentDiggs4::
 
 VolcanionCave_2F_EventScript_AquaGruntOldRod::
 	lock
-	faceplayer
+	faceplayer VAR_LAST_TALKED
 	goto_if_set FLAG_DEFEATED_VOLCANION_CAVE_2F_TOXAPEX, VolcanionCave_2F_EventScript_AquaGruntReceivedOldRod
 	goto_if_set FLAG_TALKED_TO_OLD_ROD_GRUNT, VolcanionCave_2F_EventScript_AquaGruntAskBattleShort
 	setflag FLAG_TALKED_TO_OLD_ROD_GRUNT
@@ -659,7 +714,8 @@ VolcanionCave_2F_EventScript_DefeatedExeggutor::
 	playmoncry SPECIES_EXEGGUTOR_ALOLA, CRY_MODE_NORMAL
 	msgbox VolcanionCave_2F_Text_Exeggutor, MSGBOX_DEFAULT
 	waitmoncry
-	setflag FLAG_DEFEATED_VOLCANION_CAVE_2F_EXEGGUTOR
+	enqueueplayer2command P2_CMD_REMOVE_OBJECT, LOCALID_2F_EXEGGUTOR_1
+	enqueueplayer2command P2_CMD_REMOVE_OBJECT, LOCALID_2F_EXEGGUTOR_2
 	removeobject LOCALID_2F_EXEGGUTOR_1
 	removeobject LOCALID_2F_EXEGGUTOR_2
 	release
@@ -670,7 +726,7 @@ VolcanionCave_2F_Text_Exeggutor::
 
 VolcanionCave_2F_EventScript_Toxapex::
 	lock
-	faceplayer
+	faceplayer VAR_LAST_TALKED
 	waitse
 	playmoncry SPECIES_TOXAPEX, CRY_MODE_NORMAL
 	call_if_unset FLAG_DEFEATED_VOLCANION_CAVE_2F_TOXAPEX, VolcanionCave_2F_EventScript_ToxapexHappy
@@ -695,6 +751,7 @@ VolcanionCave_2F_Text_ToxapexSad::
 
 VolcanionCave_2F_EventScript_OldRod::
 	lock
+	enqueueplayer2command P2_CMD_REMOVE_OBJECT, VAR_LAST_TALKED
 	removeobject VAR_LAST_TALKED
 	giveitem ITEM_OLD_ROD
 	clearflag FLAG_DROPPED_VOLCANION_CAVE_2F_OLD_ROD
@@ -706,7 +763,7 @@ VolcanionCave_2F_EventScript_OldRod::
 VolcanionCave_2F_EventScript_MagmaMemberFGoldeen::
 	lock
 	goto_if_set FLAG_SHOWED_GOLDEEN_TO_GOLDEEN_GRUNT, VolcanionCave_2F_EventScript_GoldeenGruntSleeping
-	faceplayer
+	faceplayer LOCALID_2F_GOLDEEN_GRUNT
 	goto_if_set FLAG_TALKED_TO_GOLDEEN_GRUNT, VolcanionCave_2F_EventScript_PleaseShowGoldeen
 	setflag FLAG_TALKED_TO_GOLDEEN_GRUNT
 	msgbox VolcanionCave_2F_Text_IDroppedGoldeen, MSGBOX_DEFAULT
@@ -723,14 +780,16 @@ VolcanionCave_2F_EventScript_ChoosePartyMonGoldeen::
 	goto_if_ne VAR_RESULT, VAR_0x8009, VolcanionCave_2F_EventScript_ThatsNotGoldeen
 	message VolcanionCave_2F_Text_ThatsIt
 	waitmessage
-	applymovement LOCALID_2F_GOLDEEN_GRUNT, Common_Movement_FaceRight
+	applymovement LOCALID_2F_GOLDEEN_GRUNT, Common_Movement_FaceRight, P2_CMD_FACE_DIRECTION, DIR_EAST
 	message VolcanionCave_2F_Text_NicePillow
 	waitmessage
 	waitmovement 0
-	applymovement LOCALID_2F_GOLDEEN_GRUNT, VolcanionCave_2F_Movement_GoldeenGruntWalkInPlace
+	applymovement LOCALID_2F_GOLDEEN_GRUNT, VolcanionCave_2F_Movement_GoldeenGruntWalkInPlaceJumpRight, P2_MOVEMENT_GOLDEEN_GRUNT_JUMP
 	msgbox VolcanionCave_2F_Text_BedtimeTrain, MSGBOX_DEFAULT
 	closemessage
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_SHOWED_GOLDEEN_TO_GOLDEEN_GRUNT, TRUE
 	setflag FLAG_SHOWED_GOLDEEN_TO_GOLDEEN_GRUNT
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_GOLDEEN_GRUNT, 20, 14
 	setobjectxyperm LOCALID_2F_GOLDEEN_GRUNT, 20, 14
 	release
 	end
@@ -825,7 +884,7 @@ VolcanionCave_2F_Text_GoldeenGruntSleeping::
 	.string "{SPEAKER NAME_MAGMA COLOR_MAGMA}ZZZZZZZZzzzzzzzzzzzzz…\n"
 	.string "Choo-choo!$"
 
-VolcanionCave_2F_Movement_GoldeenGruntWalkInPlace::
+VolcanionCave_2F_Movement_GoldeenGruntWalkInPlaceJumpRight::
 	walk_in_place_faster_right
 	walk_in_place_faster_right
 	walk_in_place_faster_right
@@ -837,54 +896,24 @@ VolcanionCave_2F_Movement_GoldeenGruntWalkInPlace::
 	step_end
 
 VolcanionCave_2F_EventScript_BlueButton::
-	lockall
+	enqueueplayer2command P2_CMD_PRESS_GEMS_BUTTON, 1
 	setvar VAR_TEMP_F, 1
 	playse SE_PIN
-	call VolcanionCave_2F_EventScript_SetMetatilesBlueButtonPressed
-	special DrawWholeMapView
-	releaseall
+	callnative UpdateGemMetatiles
 	end
 
 VolcanionCave_2F_EventScript_RedButton::
-	lockall
+	enqueueplayer2command P2_CMD_PRESS_GEMS_BUTTON, 0
 	setvar VAR_TEMP_F, 0
 	playse SE_PIN
-	call VolcanionCave_2F_EventScript_SetMetatilesRedButtonPressed
-	special DrawWholeMapView
-	releaseall
+	callnative UpdateGemMetatiles
 	end
 
-VolcanionCave_2F_EventScript_SetMetatilesBlueButtonPressed::
-	setmetatile 7, 47, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 17, 11, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 11, 46, METATILE_Cave_CoolButton_Red, FALSE
-	setmetatile 9, 46, METATILE_Cave_CoolGem_Blue_FloorSmooth_Empty, FALSE
-	setmetatile 33, 58, METATILE_Cave_CoolGem_Blue_Mud_Empty, FALSE
-	setmetatile 35, 50, METATILE_Cave_CoolGem_Blue_Mud_Empty, FALSE
-	setmetatile 21, 11, METATILE_Cave_CoolGem_Blue_FloorSmooth_Empty, FALSE
-	setmetatile 8, 48, METATILE_Cave_CoolGem_Red_FloorSmooth_Full, TRUE
-	setmetatile 11, 47, METATILE_Cave_CoolGem_Red_FloorSmooth_Full, TRUE
-	setmetatile 17, 9, METATILE_Cave_CoolGem_Red_FloorSmooth_Full, TRUE
-	return
-
-VolcanionCave_2F_EventScript_SetMetatilesRedButtonPressed::
-	setmetatile 7, 47, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 17, 11, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 11, 46, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 9, 46, METATILE_Cave_CoolGem_Blue_FloorSmooth_Full, TRUE
-	setmetatile 33, 58, METATILE_Cave_CoolGem_Blue_Mud_Full, TRUE
-	setmetatile 35, 50, METATILE_Cave_CoolGem_Blue_Mud_Full, TRUE
-	setmetatile 21, 11, METATILE_Cave_CoolGem_Blue_FloorSmooth_Full, TRUE
-	setmetatile 8, 48, METATILE_Cave_CoolGem_Red_FloorSmooth_Empty, FALSE
-	setmetatile 11, 47, METATILE_Cave_CoolGem_Red_FloorSmooth_Empty, FALSE
-	setmetatile 17, 9, METATILE_Cave_CoolGem_Red_FloorSmooth_Empty, FALSE
-	return
-
 VolcanionCave_2F_EventScript_Hole1A::
-	jumphole VolcanionCave_2F_Movement_Hole1AToB, VolcanionCave_2F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_2F_Movement_Hole1AToB, VolcanionCave_2F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_2F_EventScript_Hole1B::
-	jumphole VolcanionCave_2F_Movement_Hole1BToA, VolcanionCave_2F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_2F_Movement_Hole1BToA, VolcanionCave_2F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_2F_Movement_Hole1AToB::
 	walk_fast_right
@@ -915,10 +944,10 @@ VolcanionCave_2F_Movement_Hole1BToA::
 	step_end
 
 VolcanionCave_2F_EventScript_Hole2A::
-	jumphole VolcanionCave_2F_Movement_Hole2AToB, VolcanionCave_2F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_2F_Movement_Hole2AToB, VolcanionCave_2F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_2F_EventScript_Hole2B::
-	jumphole VolcanionCave_2F_Movement_Hole2BToA, VolcanionCave_2F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_2F_Movement_Hole2BToA, VolcanionCave_2F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_2F_Movement_Hole2AToB::
 	walk_fast_right
@@ -939,10 +968,10 @@ VolcanionCave_2F_Movement_Hole2BToA::
 	step_end
 
 VolcanionCave_2F_EventScript_Hole3A::
-	jumphole VolcanionCave_2F_Movement_Hole3AToB, VolcanionCave_2F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_2F_Movement_Hole3AToB, VolcanionCave_2F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_2F_EventScript_Hole3B::
-	jumphole VolcanionCave_2F_Movement_Hole3BToA, VolcanionCave_2F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_2F_Movement_Hole3BToA, VolcanionCave_2F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_2F_Movement_Hole3AToB::
 	walk_fast_right
@@ -969,10 +998,10 @@ VolcanionCave_2F_Movement_Hole3BToA::
 	step_end
 
 VolcanionCave_2F_EventScript_Hole4A::
-	jumphole VolcanionCave_2F_Movement_Hole4AToB, VolcanionCave_2F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_2F_Movement_Hole4AToB, VolcanionCave_2F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_2F_EventScript_Hole4B::
-	jumphole VolcanionCave_2F_Movement_Hole4BToA, VolcanionCave_2F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_2F_Movement_Hole4BToA, VolcanionCave_2F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_2F_Movement_Hole4AToB::
 	walk_fast_left
@@ -995,10 +1024,10 @@ VolcanionCave_2F_Movement_Hole4BToA::
 	step_end
 
 VolcanionCave_2F_EventScript_Hole5A::
-	jumphole VolcanionCave_2F_Movement_Hole5AToB, VolcanionCave_2F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_2F_Movement_Hole5AToB, VolcanionCave_2F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_2F_EventScript_Hole5B::
-	jumphole VolcanionCave_2F_Movement_Hole5BToA, VolcanionCave_2F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_2F_Movement_Hole5BToA, VolcanionCave_2F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_2F_Movement_Hole5AToB::
 	walk_fast_right
@@ -1071,16 +1100,21 @@ VolcanionCave_2F_EventScript_RockSmashCommon:
 	dofieldeffect FLDEFF_USE_ROCK_SMASH
 	waitstate
 VolcanionCave_2F_EventScript_SmashRock:: @ fallthrough
+	enqueueplayer2command P2_CMD_USE_ROCK_SMASH, VAR_LAST_TALKED
 	applymovement VAR_LAST_TALKED, Movement_SmashRock
 	waitmovement 0
+	enqueueplayer2command P2_CMD_REMOVE_OBJECT, VAR_LAST_TALKED
 	removeobject VAR_LAST_TALKED
 	delay 10
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_ANIMATE_MUD_UNDER_BOULDER, TRUE
 	setflag FLAG_ANIMATE_MUD_UNDER_BOULDER
 	playse SE_FALL
-	applymovement LOCALID_2F_BOULDER_ON_MUD, VolcanionCave_2F_Movement_BoulderSlideDown
+	applymovement LOCALID_2F_BOULDER_ON_MUD, VolcanionCave_2F_Movement_BoulderSlideDown, P2_MOVEMENT_BOULDER_SLIDE_DOWN
 	waitmovement 0
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_BOULDER_ON_MUD, 26, 13
 	setobjectxyperm LOCALID_2F_BOULDER_ON_MUD, 26, 13
 	playse SE_M_STRENGTH
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_ANIMATE_MUD_UNDER_BOULDER, FALSE
 	clearflag FLAG_ANIMATE_MUD_UNDER_BOULDER
 	callnative UpdateBoulderOnMudPosition
 	delay 10
@@ -1108,25 +1142,34 @@ VolcanionCave_2F_Movement_BoulderSlideDown::
 	jump_down
 	step_end
 
+VolcanionCave_2F_EventScript_TryUpdateCorsolaPos::
+	callnative IsMultiplayer
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_UpdateCorsolaPos
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_UpdateCorsolaPos
+	return
+
 VolcanionCave_2F_EventScript_UpdateCorsolaPos::
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
 	setobjectxyperm LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
 	return
 
 VolcanionCave_2F_EventScript_CorsolaFacePlayer::
 	lock
 	playse SE_ICE_CRACK
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaNoticePlayer
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaNoticePlayer, P2_MOVEMENT_CORSOLA_NOTICE_PLAYER
 	waitmovement 0
 	release
 	end
 
 VolcanionCave_2F_EventScript_Corsola::
 	lock
+	goto_if_eq VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 0, VolcanionCave_2F_EventScript_CorsolaFleeMagma
 	getobjectfacingdirection LOCALID_PLAYER, VAR_0x800A
 	getobjectfacingdirection LOCALID_2F_CORSOLA, VAR_0x800B
 	goto_if_ne VAR_0x800A, VAR_0x800B, VolcanionCave_2F_EventScript_CorsolaFlee
-	applymovement LOCALID_2F_CORSOLA, Common_Movement_ExclamationMark
-	faceplayer
+	applymovement LOCALID_2F_CORSOLA, Common_Movement_ExclamationMark, P2_MOVEMENT_EXCLAMATION_MARK
+	faceplayer LOCALID_2F_CORSOLA
 	waitmovement 0
 	playmoncry SPECIES_CORSOLA, CRY_MODE_ENCOUNTER
 	msgbox VolcanionCave_2F_Text_Corsola, MSGBOX_DEFAULT
@@ -1145,15 +1188,36 @@ VolcanionCave_2F_EventScript_BattleCorsola::
 	release
 	end
 
+VolcanionCave_2F_EventScript_CorsolaFleeMagma::
+	lock
+	playmoncry SPECIES_CORSOLA, CRY_MODE_ENCOUNTER
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeMagma, P2_MOVEMENT_CORSOLA_FLEE_MAGMA
+	waitmovement
+	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_X, 24
+	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_Y, 20
+	setobjectxyperm LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
+
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_X, 24
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_Y, 20
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
+
+	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 1
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 1
+	msgbox VolcanionCave_2F_Text_CorsolaFled, MSGBOX_DEFAULT
+	release
+	end
+
 VolcanionCave_2F_EventScript_CaughtCorsola::
+	enqueueplayer2command P2_CMD_REMOVE_OBJECT, LOCALID_2F_CORSOLA
 	removeobject LOCALID_2F_CORSOLA
 	setflag FLAG_HIDE_VOLCANION_CAVE_2F_CORSOLA
-	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 1
+	setvar VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 2
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_STATE, 2
 	release
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFlee::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaNoticePlayer
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaNoticePlayer, P2_MOVEMENT_CORSOLA_NOTICE_PLAYER
 	playmoncry SPECIES_CORSOLA, CRY_MODE_ENCOUNTER
 	waitmovement 0
 	getobjectcurrentxy LOCALID_2F_CORSOLA, CURRENT_POSITION, VAR_0x8008, VAR_0x8009
@@ -1202,38 +1266,39 @@ VolcanionCave_2F_EventScript_CorsolaNEFlee::
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeUp::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeUp
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeUp, P2_MOVEMENT_CORSOLA_FLEE_UP
 	goto VolcanionCave_2F_EventScript_CorsolaFleeEnd
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeDown::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeDown
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeDown, P2_MOVEMENT_CORSOLA_FLEE_DOWN
 	goto VolcanionCave_2F_EventScript_CorsolaFleeEnd
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeLeft3::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeLeft3
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeLeft3, P2_MOVEMENT_CORSOLA_FLEE_LEFT_3
 	goto VolcanionCave_2F_EventScript_CorsolaFleeEnd
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeLeft4::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeLeft4
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeLeft4, P2_MOVEMENT_CORSOLA_FLEE_LEFT_4
 	goto VolcanionCave_2F_EventScript_CorsolaFleeEnd
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeRight3::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeRight3
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeRight3, P2_MOVEMENT_CORSOLA_FLEE_RIGHT_3
 	goto VolcanionCave_2F_EventScript_CorsolaFleeEnd
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeRight4::
-	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeRight4
+	applymovement LOCALID_2F_CORSOLA, VolcanionCave_2F_Movement_CorsolaFleeRight4, P2_MOVEMENT_CORSOLA_FLEE_RIGHT_4
 	goto VolcanionCave_2F_EventScript_CorsolaFleeEnd
 	end
 
 VolcanionCave_2F_EventScript_CorsolaFleeEnd::
 	waitmovement 0
 	getobjectcurrentxy LOCALID_2F_CORSOLA, CURRENT_POSITION, VAR_0x8008, VAR_0x8009
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_CORSOLA, VAR_0x8008, VAR_0x8009
 	setobjectxyperm LOCALID_2F_CORSOLA, VAR_0x8008, VAR_0x8009
 	copyvar VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_0x8008
 	copyvar VAR_VOLCANION_CAVE_2F_CORSOLA_Y, VAR_0x8009
@@ -1243,6 +1308,26 @@ VolcanionCave_2F_EventScript_CorsolaFleeEnd::
 VolcanionCave_2F_Movement_CorsolaNoticePlayer::
 	emote_exclamation_mark
 	face_player
+	step_end
+
+VolcanionCave_2F_Movement_CorsolaNoticePlayer2::
+	emote_exclamation_mark
+	face_player_2
+	step_end
+
+VolcanionCave_2F_Movement_CorsolaFleeMagma::
+	emote_exclamation_mark
+	face_player
+	delay_16
+	jump_up
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	jump_up
+	face_left
 	step_end
 
 VolcanionCave_2F_Movement_CorsolaFleeUp::
@@ -1288,6 +1373,9 @@ VolcanionCave_2F_Movement_CorsolaFleeRight4::
 	walk_fast_right
 	face_left
 	step_end
+
+VolcanionCave_2F_Text_CorsolaFled::
+	.string "CORSOLA noticed you and ran away!$"
 
 VolcanionCave_2F_Text_Corsola::
 	.string "{SPEAKER NAME_CORSOLA COLOR_NORMAL}Pi uwaa!$"

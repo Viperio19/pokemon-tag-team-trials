@@ -82,6 +82,7 @@ static void Task_DoFieldMove_ShowMonAfterPose(u8 taskId)
 {
     if (ObjectEventCheckHeldMovementStatus(&gObjectEvents[gPlayerAvatar.objectEventId]) == TRUE)
     {
+        EnqueuePlayer2CommandToSend(P2_CMD_CLEAR_MOVEMENT, 0, 0, 0);
         FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
         gTasks[taskId].func = Task_DoFieldMove_WaitForMon;
     }
@@ -150,6 +151,8 @@ static void FieldCallback_RockSmash(void)
 
 bool8 FldEff_UseRockSmash(void)
 {
+    gFieldEffectArguments[4] = MOVE_ROCK_SMASH;
+
     u8 taskId = CreateFieldMoveTask();
 
     gTasks[taskId].data[8] = (u32)FieldMove_RockSmash >> 16;

@@ -79,6 +79,7 @@
 #include "constants/event_objects.h"
 #include "constants/field_effects.h"
 #include "constants/layouts.h"
+#include "constants/metatile_labels.h"
 #include "constants/region_map_sections.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -117,7 +118,6 @@ extern const struct MapHeader *const *const gMapGroups[];
 
 static void Overworld_ResetStateAfterWhiteOut(void);
 static void CB2_ReturnToFieldLocal(void);
-static void CB2_ReturnToFieldLink(void);
 static void CB2_LoadMapOnReturnToFieldCableClub(void);
 static void CB2_LoadMap2(void);
 static void VBlankCB_Field(void);
@@ -1238,7 +1238,7 @@ static u16 GetNightMusicFromTrack(u16 track)
 
 u16 GetLocationMusic(struct WarpData *warp)
 {
-    if (warp->mapGroup == MAP_GROUP(MAP_VOLCANION_CAVE_3F) && warp->mapNum == MAP_NUM(MAP_VOLCANION_CAVE_3F) && VarGet(VAR_VOLCANION_CAVE_3F_STATE) == 0)
+    if (warp->mapGroup == MAP_GROUP(MAP_VOLCANION_CAVE_3F) && warp->mapNum == MAP_NUM(MAP_VOLCANION_CAVE_3F) && VarGet(VAR_VOLCANION_CAVE_3F_STATE) <= 1)
         return MUS_VOLCANION_CAVE_2F;
     if (NoMusicInSootopolisWithLegendaries(warp) == TRUE)
         return MUS_NONE;
@@ -1696,6 +1696,19 @@ static void DoCB1_Overworld(u16 newKeys, u16 heldKeys)
         {
             PlayerStep(inputStruct.dpadDirection, newKeys, heldKeys);
         }
+
+        if (IsPlayerStandingStill())
+        {
+            gStandingStillCounter++;
+            if (gStandingStillCounter > 255)
+            {
+                EnqueuePlayer2CommandToSend(P2_CMD_SYNC_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
+                gStandingStillCounter = 0;
+            }
+        }
+        else
+            gStandingStillCounter = 245;
+        
     }
     // If stop running but keep holding B -> fix follower frame.
     if (PlayerHasFollowerNPC() && (gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_ON_FOOT) && IsPlayerStandingStill())
@@ -2063,9 +2076,10 @@ static void CB2_ReturnToFieldLocal(void)
     }
 }
 
-static void CB2_ReturnToFieldLink(void)
+void CB2_ReturnToFieldLink(void)
 {
     StartSendingKeysToLink();
+    SetMainCallback1(CB1_Overworld);
     SetMainCallback3(CB1_OverworldLink);
     if (!Overworld_IsRecvQueueAtMax() && ReturnToFieldLink(&gMain.state))
     {
@@ -2221,7 +2235,12 @@ static void InitCurrentFlashLevelScanlineEffect(void)
 {
     u8 flashLevel;
 
-    if (InBattlePyramid())
+    if (FlagGet(FLAG_DONT_FADE_IN_MAP))
+    {
+        SetFlashScanlineEffectWindowBoundary(&gScanlineEffectRegBuffers[0][0], DISPLAY_HEIGHT, 0, DISPLAY_WIDTH);
+        ScanlineEffect_SetParams(sFlashEffectParams);
+    }
+    else if (InBattlePyramid())
     {
         WriteBattlePyramidViewScanlineEffectBuffer();
         ScanlineEffect_SetParams(sFlashEffectParams);
@@ -2467,6 +2486,8 @@ static bool32 ReturnToFieldLocal(u8 *state)
             SetOldRodBob();
         if (FlagGet(FLAG_DROPPED_VOLCANION_CAVE_2F_OLD_ROD) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_VOLCANION_CAVE_2F))
             SetOldRodBob();
+        if (IS_MULTIPLAYER)
+            RemoveObjectEvent(&gObjectEvents[GetObjectEventIdByLocalId(OBJ_EVENT_ID_PLAYER_2)]);
         (*state)++;
         break;
     case 1:
@@ -2987,7 +3008,132 @@ void TrySetPlayer2DirectionCommand(enum Player2Command command, enum Direction d
     if (direction < DIR_SOUTH || direction > DIR_EAST)
         return;
 
-    EnqueuePlayer2CommandToSend(command, direction, LOCALID_PLAYER_2, 0);
+    EnqueuePlayer2CommandToSend(command, direction, LOCALID_PLAYER_2, gObjectEvents[gPlayerAvatar.objectEventId].disableAnim);
+}
+
+enum GemMetatile
+{
+    GEM_METATILE_BLUE_BUTTON,
+    GEM_METATILE_BLUE_FLOOR_SMOOTH,
+    GEM_METATILE_BLUE_FLOOR,
+    GEM_METATILE_BLUE_MUD,
+    GEM_METATILE_BLUE_WATER_EDGE,
+    GEM_METATILE_RED_BUTTON,
+    GEM_METATILE_RED_FLOOR_SMOOTH,
+    GEM_METATILE_RED_FLOOR,
+    GEM_METATILE_RED_MUD,
+    GEM_METATILE_RED_WATER_EDGE,
+    GEM_METATILES_COUNT,
+};
+
+struct GemMetatiles
+{
+    u16 metatileId;
+    bool8 impassable;
+};
+
+static const struct GemMetatiles sBluePressedMetatiles[GEM_METATILES_COUNT] =
+{
+    [GEM_METATILE_BLUE_BUTTON] = {METATILE_Cave_CoolButton_Pressed, FALSE},
+    [GEM_METATILE_BLUE_FLOOR_SMOOTH] = {METATILE_Cave_CoolGem_Blue_FloorSmooth_Empty, FALSE},
+    [GEM_METATILE_BLUE_FLOOR] = {METATILE_Cave_CoolGem_Blue_Floor_Empty, FALSE},
+    [GEM_METATILE_BLUE_MUD] = {METATILE_Cave_CoolGem_Blue_Mud_Empty, FALSE},
+    [GEM_METATILE_BLUE_WATER_EDGE] = {METATILE_Cave_CoolGem_Blue_WaterEdge_Empty, FALSE},
+    [GEM_METATILE_RED_BUTTON] = {METATILE_Cave_CoolButton_Red, FALSE},
+    [GEM_METATILE_RED_FLOOR_SMOOTH] = {METATILE_Cave_CoolGem_Red_FloorSmooth_Full, TRUE},
+    [GEM_METATILE_RED_FLOOR] = {METATILE_Cave_CoolGem_Red_Floor_Full, TRUE},
+    [GEM_METATILE_RED_MUD] = {METATILE_Cave_CoolGem_Red_Mud_Full, TRUE},
+    [GEM_METATILE_RED_WATER_EDGE] = {METATILE_Cave_CoolGem_Red_WaterEdge_Full, TRUE},
+};
+
+static const struct GemMetatiles sRedPressedMetatiles[GEM_METATILES_COUNT] =
+{
+    [GEM_METATILE_BLUE_BUTTON] = {METATILE_Cave_CoolButton_Blue, FALSE},
+    [GEM_METATILE_BLUE_FLOOR_SMOOTH] = {METATILE_Cave_CoolGem_Blue_FloorSmooth_Full, TRUE},
+    [GEM_METATILE_BLUE_FLOOR] = {METATILE_Cave_CoolGem_Blue_Floor_Full, TRUE},
+    [GEM_METATILE_BLUE_MUD] = {METATILE_Cave_CoolGem_Blue_Mud_Full, TRUE},
+    [GEM_METATILE_BLUE_WATER_EDGE] = {METATILE_Cave_CoolGem_Blue_WaterEdge_Full, TRUE},
+    [GEM_METATILE_RED_BUTTON] = {METATILE_Cave_CoolButton_Pressed, FALSE},
+    [GEM_METATILE_RED_FLOOR_SMOOTH] = {METATILE_Cave_CoolGem_Red_FloorSmooth_Empty, FALSE},
+    [GEM_METATILE_RED_FLOOR] = {METATILE_Cave_CoolGem_Red_Floor_Empty, FALSE},
+    [GEM_METATILE_RED_MUD] = {METATILE_Cave_CoolGem_Red_Mud_Empty, FALSE},
+    [GEM_METATILE_RED_WATER_EDGE] = {METATILE_Cave_CoolGem_Red_WaterEdge_Empty, FALSE},
+};
+
+void SetGemMetatile(u16 x, u16 y, enum GemMetatile gemMetatile)
+{
+    bool8 isImpassable;
+    u16 metatileId;
+    x += MAP_OFFSET;
+    y += MAP_OFFSET;
+
+    if (VarGet(VAR_TEMP_F))
+    {
+        isImpassable = sBluePressedMetatiles[gemMetatile].impassable;
+        metatileId = sBluePressedMetatiles[gemMetatile].metatileId;
+    }
+    else
+    {
+        isImpassable = sRedPressedMetatiles[gemMetatile].impassable;
+        metatileId = sRedPressedMetatiles[gemMetatile].metatileId;
+    }
+
+    if (!isImpassable)
+        MapGridSetMetatileIdAt(x, y, metatileId);
+    else
+        MapGridSetMetatileIdAt(x, y, metatileId | MAPGRID_IMPASSABLE);
+}
+
+void UpdateGemMetatiles(void)
+{
+    if (gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_VOLCANION_CAVE_2F))
+    {
+        // Room 2
+        SetGemMetatile(7, 47, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(17, 11, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(11, 46, GEM_METATILE_RED_BUTTON);
+        SetGemMetatile(9, 46, GEM_METATILE_BLUE_FLOOR_SMOOTH);
+        SetGemMetatile(33, 58, GEM_METATILE_BLUE_MUD);
+        SetGemMetatile(35, 50, GEM_METATILE_BLUE_MUD);
+        SetGemMetatile(21, 11, GEM_METATILE_BLUE_FLOOR_SMOOTH);
+        SetGemMetatile(8, 48, GEM_METATILE_RED_FLOOR_SMOOTH);
+        SetGemMetatile(11, 47, GEM_METATILE_RED_FLOOR_SMOOTH);
+        SetGemMetatile(17, 9, GEM_METATILE_RED_FLOOR_SMOOTH);
+    }
+    else
+    {
+        // Golem puzzle
+        SetGemMetatile(25, 31, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(30, 31, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(24, 37, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(28, 29, GEM_METATILE_RED_BUTTON);
+        SetGemMetatile(24, 31, GEM_METATILE_RED_BUTTON);
+        SetGemMetatile(27, 28, GEM_METATILE_BLUE_FLOOR);
+        SetGemMetatile(24, 30, GEM_METATILE_BLUE_WATER_EDGE);
+        SetGemMetatile(23, 33, GEM_METATILE_BLUE_MUD);
+        SetGemMetatile(25, 33, GEM_METATILE_BLUE_FLOOR);
+        SetGemMetatile(28, 33, GEM_METATILE_BLUE_FLOOR);
+        SetGemMetatile(29, 34, GEM_METATILE_BLUE_FLOOR);
+        SetGemMetatile(26, 36, GEM_METATILE_BLUE_FLOOR);
+        SetGemMetatile(25, 28, GEM_METATILE_RED_FLOOR);
+        SetGemMetatile(29, 31, GEM_METATILE_RED_FLOOR);
+        SetGemMetatile(27, 34, GEM_METATILE_RED_WATER_EDGE);
+        SetGemMetatile(24, 36, GEM_METATILE_RED_FLOOR);
+        SetGemMetatile(27, 37, GEM_METATILE_RED_FLOOR);
+        // Agent diggs puzzle
+        SetGemMetatile(1, 10, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(10, 1, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(10, 18, GEM_METATILE_BLUE_BUTTON);
+        SetGemMetatile(1, 9, GEM_METATILE_RED_BUTTON);
+        SetGemMetatile(4, 18, GEM_METATILE_RED_BUTTON);
+        SetGemMetatile(6, 19, GEM_METATILE_RED_BUTTON);
+        SetGemMetatile(7, 1, GEM_METATILE_BLUE_FLOOR_SMOOTH);
+        SetGemMetatile(1, 8, GEM_METATILE_BLUE_FLOOR_SMOOTH);
+        SetGemMetatile(5, 8, GEM_METATILE_BLUE_FLOOR_SMOOTH);
+        SetGemMetatile(9, 1, GEM_METATILE_RED_FLOOR_SMOOTH);
+        SetGemMetatile(9, 10, GEM_METATILE_RED_FLOOR);
+    }
+    DrawWholeMapView();
 }
 
 struct RockClimbRide
@@ -3017,6 +3163,7 @@ static const u8 *const sPlayer2CommandToMovement[][4] =
     [P2_CMD_WALK_IN_PLACE] = {Common_Movement_WalkInPlaceDown, Common_Movement_WalkInPlaceUp, Common_Movement_WalkInPlaceLeft, Common_Movement_WalkInPlaceRight},
     [P2_CMD_WALK_IN_PLACE_FAST] = {Common_Movement_WalkInPlaceFastDown, Common_Movement_WalkInPlaceFastUp, Common_Movement_WalkInPlaceFastLeft, Common_Movement_WalkInPlaceFastRight},
     [P2_CMD_WALK_IN_PLACE_FASTER] = {Common_Movement_WalkInPlaceFasterDown, Common_Movement_WalkInPlaceFasterUp, Common_Movement_WalkInPlaceFasterLeft, Common_Movement_WalkInPlaceFasterRight},
+    [P2_CMD_WALK_SLOW] = {Common_Movement_WalkDownSlow, Common_Movement_WalkUpSlow, Common_Movement_WalkLeftSlow, Common_Movement_WalkRightSlow},
     [P2_CMD_WALK_NORMAL] = {Common_Movement_WalkDown, Common_Movement_WalkUp, Common_Movement_WalkLeft, Common_Movement_WalkRight},
     [P2_CMD_WALK_FAST] = {Common_Movement_WalkDownFast, Common_Movement_WalkUpFast, Common_Movement_WalkLeftFast, Common_Movement_WalkRightFast},
     [P2_CMD_RUN] = {Common_Movement_RunDown, Common_Movement_RunUp, Common_Movement_RunLeft, Common_Movement_RunRight},
@@ -3028,6 +3175,10 @@ static const u8 *const sPlayer2CommandToMovement[][4] =
 
 static const u8 *const sPlayer2MovementIdToScript[] =
 {
+    [P2_MOVEMENT_FACE_PLAYER_2] = Common_Movement_FacePlayer2,
+    [P2_MOVEMENT_LEVITATE] = Common_Movement_Levitate,
+    [P2_MOVEMENT_STOP_LEVITATE] = Common_Movement_StopLevitate,
+    // room 1
     [P2_MOVEMENT_DIGLETT_DIG_DOWN] = VolcanionCave_1F_Movement_DiglettDigDown,
     [P2_MOVEMENT_MAGMA_GRUNT_M_CONFUSED] = VolcanionCave_1F_Movement_MagmaGruntMConfused,
     [P2_MOVEMENT_DIGLETT_DIG_UP] = VolcanionCave_1F_Movement_DiglettDigUp,
@@ -3035,7 +3186,37 @@ static const u8 *const sPlayer2MovementIdToScript[] =
     [P2_MOVEMENT_MAGMA_GRUNT_M_WATCH_BADGE_FALL_DOWN] = VolcanionCave_1F_Movement_MagmaGruntMWatchBadgeFallDown,
     [P2_MOVEMENT_HEAT_BADGE_FALL_DOWN] = VolcanionCave_1F_Movement_BadgeFallDown,
     [P2_MOVEMENT_DIGLETT_ASK_NUMBER] = VolcanionCave_1F_Movement_DiglettAskNumber,
+    // room 2
     [P2_MOVEMENT_EXCLAMATION_MARK] = Common_Movement_ExclamationMark,
+    [P2_MOVEMENT_CORSOLA_NOTICE_PLAYER] = VolcanionCave_2F_Movement_CorsolaNoticePlayer2,
+    [P2_MOVEMENT_CORSOLA_FLEE_MAGMA] = VolcanionCave_2F_Movement_CorsolaFleeMagma,
+    [P2_MOVEMENT_CORSOLA_FLEE_UP] = VolcanionCave_2F_Movement_CorsolaFleeUp,
+    [P2_MOVEMENT_CORSOLA_FLEE_DOWN] = VolcanionCave_2F_Movement_CorsolaFleeDown,
+    [P2_MOVEMENT_CORSOLA_FLEE_LEFT_3] = VolcanionCave_2F_Movement_CorsolaFleeLeft3,
+    [P2_MOVEMENT_CORSOLA_FLEE_LEFT_4] = VolcanionCave_2F_Movement_CorsolaFleeLeft4,
+    [P2_MOVEMENT_CORSOLA_FLEE_RIGHT_3] = VolcanionCave_2F_Movement_CorsolaFleeRight3,
+    [P2_MOVEMENT_CORSOLA_FLEE_RIGHT_4] = VolcanionCave_2F_Movement_CorsolaFleeRight4,
+    [P2_MOVEMENT_OLD_ROD_FLOAT_Y24] = VolcanionCave_2F_Movement_OldRodFloatY24,
+    [P2_MOVEMENT_OLD_ROD_JUMP_Y24] = VolcanionCave_2F_Movement_OldRodJumpY24,
+    [P2_MOVEMENT_OLD_ROD_FLOAT_Y26] = VolcanionCave_2F_Movement_OldRodFloatY26,
+    [P2_MOVEMENT_OLD_ROD_JUMP_Y26] = VolcanionCave_2F_Movement_OldRodJumpY26,
+    [P2_MOVEMENT_OLD_ROD_FLOAT_Y27] = VolcanionCave_2F_Movement_OldRodFloatY27,
+    [P2_MOVEMENT_GOLDEEN_GRUNT_JUMP] = VolcanionCave_2F_Movement_GoldeenGruntWalkInPlaceJumpRight,
+    [P2_MOVEMENT_BOULDER_SLIDE_DOWN] = VolcanionCave_2F_Movement_BoulderSlideDown,
+    [P2_MOVEMENT_EXIT_HOLE_SOUTH] = VolcanionCave_2F_Movement_ExitHoleSouth,
+    [P2_MOVEMENT_EXIT_HOLE_NORTH] = VolcanionCave_2F_Movement_ExitHoleNorth,
+    [P2_MOVEMENT_EXIT_HOLE_EAST] = VolcanionCave_2F_Movement_ExitHoleEast,
+    [P2_MOVEMENT_EXIT_HOLE_WEST] = VolcanionCave_2F_Movement_ExitHoleWest,
+    // room 3
+    [P2_MOVEMENT_PLAYER_NOTICE_ROCK_SLIDE] = VolcanionCave_3F_Movement_PlayerNoticeRockSlide,
+    [P2_MOVEMENT_PLAYER_DODGE_ROCK_SLIDE_LEFT_DOWN] = VolcanionCave_3F_Movement_PlayerDodgeRockSlideLeftDown,
+    [P2_MOVEMENT_PLAYER_DODGE_ROCK_SLIDE_UP] = VolcanionCave_3F_Movement_PlayerDodgeRockSlideUp,
+    [P2_MOVEMENT_ROCK_1_FALL_DOWN] = VolcanionCave_3F_Movement_Rock1FallDown,
+    [P2_MOVEMENT_ROCK_2_FALL_DOWN] = VolcanionCave_3F_Movement_Rock2FallDown,
+    [P2_MOVEMENT_ROCK_3_FALL_DOWN] = VolcanionCave_3F_Movement_Rock3FallDown,
+    [P2_MOVEMENT_PLAYER_FLICKER] = VolcanionCave_3F_Movement_PlayerFlicker,
+    [P2_MOVEMENT_VOLCANION_FLICKER] = VolcanionCave_3F_Movement_VolcanionFlicker,
+    [P2_MOVEMENT_VOLCANION_SET_INVISIBLE] = VolcanionCave_3F_Movement_VolcanionSetVisible,
 };
 
 static void StartPlayer2Movement(const u8 *movementScript)
@@ -3094,6 +3275,29 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
     u16 arg2 = gReceivedP2CommandArg2s[linkPartnerId];
     u16 arg3 = gReceivedP2CommandArg3s[linkPartnerId];
     s16 x, y;
+    u16 metatileBehavior;
+
+    for (u8 i = 0; i < MAX_LINK_PLAYERS; i++)
+    {
+        u8 key = keys[i];
+
+        switch (key)
+        {
+        case LINK_KEY_CODE_EXIT_ROOM:
+            sPlayerLinkStates[i] = PLAYER_LINK_STATE_EXITING_ROOM;
+            break;
+        case LINK_KEY_CODE_READY:
+            sPlayerLinkStates[i] = PLAYER_LINK_STATE_READY;
+            break;
+        case LINK_KEY_CODE_IDLE:
+            sPlayerLinkStates[i] = PLAYER_LINK_STATE_IDLE;
+            break;
+        case LINK_KEY_CODE_EXIT_SEAT:
+            if (sPlayerLinkStates[i] == PLAYER_LINK_STATE_READY)
+                sPlayerLinkStates[i] = PLAYER_LINK_STATE_BUSY;
+            break;
+        }
+    }
 
     if (!gHasReceivedPlayer2Input)
     {
@@ -3112,12 +3316,15 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             EnqueuePlayer2CommandToSend(P2_CMD_UPDATE_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
             break;
         case P2_CMD_UPDATE_POSITION:
-            FlagSet(FLAG_RETURNING_TO_FIELD_LINK);
+            if (!FlagGet(FLAG_WAIT_FOR_UPDATE_POSITION))
+                FlagSet(FLAG_RETURNING_TO_FIELD_LINK);
+
+            memset(&gReceivedP2CommandsQueue, 0, sizeof(gReceivedP2CommandsQueue));
 
             TryMoveObjectEventToMapCoords(OBJ_EVENT_ID_PLAYER_2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
             ObjectEventTurn(objEvent, arg3);
 
-            u16 metatileBehavior = MapGridGetMetatileBehaviorAt(arg1 + MAP_OFFSET, arg2 + MAP_OFFSET);
+            metatileBehavior = MapGridGetMetatileBehaviorAt(arg1 + MAP_OFFSET, arg2 + MAP_OFFSET);
 
             if (MetatileBehavior_IsSurfableWater(metatileBehavior) == TRUE
             || (MetatileBehavior_IsBridgeOverWater(metatileBehavior) == TRUE && !IS_PLAYER_ONE))
@@ -3135,6 +3342,7 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
                 ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, gSaveBlock2Ptr->player2Gender));
 
             ObjectEventClearHeldMovementIfActive(objEvent);
+            FlagClear(FLAG_WAIT_FOR_UPDATE_POSITION);
             break;
         case P2_CMD_CONTROL_FLAG:
             if (arg2)
@@ -3142,31 +3350,44 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             else
                 FlagClear(arg1);
             break;
-        case P2_CMD_SET_INTERACTION_VAR:
-            VarSet(VAR_P2_INTERACTION_STATE, arg1);
+        case P2_CMD_SET_VAR:
+            VarSet(arg1, arg2);
             break;
         case P2_CMD_INTERACT:
             if (gMain.callback2 == CB2_Overworld && !ArePlayerFieldControlsLocked())
             {
-                EnqueuePlayer2CommandToSend(P2_CMD_SET_INTERACTION_VAR, 1, 0, 0);
+                EnqueuePlayer2CommandToSend(P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 1, 0);
                 ScriptContext_SetupScript(EventScript_Player2_GotInteractedWith);
             }
             else
-                EnqueuePlayer2CommandToSend(P2_CMD_SET_INTERACTION_VAR, 10, 0, 0);
+                EnqueuePlayer2CommandToSend(P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 5, 0);
             break;
         case P2_CMD_REMOVE_OBJECT:
             RemoveAnyObjectEventByLocalIdAndMap(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
             break;
         case P2_CMD_MOVE_OBJECT:
-            struct ObjectEvent *boulder = &gObjectEvents[GetObjectEventIdByLocalId(arg1)];
+            struct ObjectEventTemplate *objectEventTemplate = GetObjectEventTemplate(arg1);
+
             SetObjEventTemplateCoords(arg1, arg2, arg3);
+            TrySpawnObjectEvent(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
             TryMoveObjectEventToMapCoords(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg2, arg3);
-            if (boulder->graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER || boulder->graphicsId == OBJ_EVENT_GFX_SPECIES(PIKACHU))
+
+            if (objectEventTemplate->graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER || objectEventTemplate->graphicsId == OBJ_EVENT_GFX_SPECIES(PIKACHU))
             {
+                HandleBoulderActivateVictoryRoadSwitch(objectEventTemplate->graphicsId, arg2 + MAP_OFFSET, arg3 + MAP_OFFSET);
                 struct BoulderPos *pos = &gSaveBlock1Ptr->boulderPos[gSaveBlock1Ptr->location.mapNum][arg1];
                 pos->x = arg2;
                 pos->y = arg3;
             }
+            break;
+        case P2_CMD_MOVE_PLAYER:
+            TryMoveObjectEventToMapCoords(LOCALID_PLAYER_2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
+            break;
+        case P2_CMD_HIDE_OBJECT:
+            SetObjectInvisibility(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, TRUE);
+            break;
+        case P2_CMD_CLEAR_MOVEMENT:
+            ObjectEventClearHeldMovement(objEvent);
             break;
         case P2_CMD_CONTROL_PLAYER_DIRECTION_LOCKED:
             objEvent->facingDirectionLocked = arg1;
@@ -3177,7 +3398,57 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             FlagClear(FLAG_HIDE_VOLCANION_CAVE_1F_HEAT_BADGE);
             SetObjEventTemplateCoords(LOCALID_1F_DIGLETT, 34, 17);
             TryMoveObjectEventToMapCoords(LOCALID_1F_DIGLETT, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, 34, 17);
+            SetObjEventTemplateCoords(LOCALID_1F_HEAT_BADGE, 32, 20);
             TrySpawnObjectEvent(LOCALID_1F_HEAT_BADGE, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+            TryMoveObjectEventToMapCoords(LOCALID_1F_HEAT_BADGE, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, 32, 20);
+            break;
+        case P2_CMD_END_DROP_OLD_ROD:
+            VarSet(VAR_OLD_ROD_X, arg1);
+            VarSet(VAR_OLD_ROD_Y, arg2);
+            SetObjEventTemplateCoords(LOCALID_2F_OLD_ROD, arg1, arg2);
+            TrySpawnObjectEvent(LOCALID_2F_OLD_ROD, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+            TryMoveObjectEventToMapCoords(LOCALID_2F_OLD_ROD, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
+            break;
+        case P2_CMD_PRESS_GEMS_BUTTON:
+            VarSet(VAR_TEMP_F, arg1);
+            UpdateGemMetatiles();
+            break;
+        case P2_CMD_SET_ROCK_SLIDE_BLOCKADE:
+            if (arg1)
+            {
+                MapGridSetMetatileIdAt(5 + MAP_OFFSET, 25 + MAP_OFFSET, METATILE_Cave_Rock_1 | MAPGRID_IMPASSABLE);
+                MapGridSetMetatileIdAt(6 + MAP_OFFSET, 26 + MAP_OFFSET, METATILE_Cave_Rock_2 | MAPGRID_IMPASSABLE);
+                MapGridSetMetatileIdAt(26 + MAP_OFFSET, 24 + MAP_OFFSET, METATILE_Cave_Rock_2 | MAPGRID_IMPASSABLE);
+                MapGridSetMetatileIdAt(27 + MAP_OFFSET, 25 + MAP_OFFSET, METATILE_Cave_Rock_1 | MAPGRID_IMPASSABLE);
+                MapGridSetMetatileIdAt(28 + MAP_OFFSET, 26 + MAP_OFFSET, METATILE_Cave_Rock_2 | MAPGRID_IMPASSABLE);
+                MapGridSetMetatileIdAt(16 + MAP_OFFSET, 33 + MAP_OFFSET, METATILE_Cave_Rock_2 | MAPGRID_IMPASSABLE);
+            }
+            else
+            {
+                MapGridSetMetatileIdAt(5 + MAP_OFFSET, 25 + MAP_OFFSET, METATILE_Cave_FloorSmooth);
+                MapGridSetMetatileIdAt(6 + MAP_OFFSET, 26 + MAP_OFFSET, METATILE_Cave_FloorSmooth);
+                MapGridSetMetatileIdAt(26 + MAP_OFFSET, 24 + MAP_OFFSET, METATILE_Cave_FloorSmooth);
+                MapGridSetMetatileIdAt(27 + MAP_OFFSET, 25 + MAP_OFFSET, METATILE_Cave_FloorSmooth);
+                MapGridSetMetatileIdAt(28 + MAP_OFFSET, 26 + MAP_OFFSET, METATILE_Cave_FloorSmooth);
+                MapGridSetMetatileIdAt(16 + MAP_OFFSET, 33 + MAP_OFFSET, METATILE_Cave_FloorSmooth);
+            }
+            DrawWholeMapView();
+            break;
+        case P2_CMD_PLAY_SE:
+            PlaySE(arg1);
+            break;
+        case P2_CMD_PLAY_BGM:
+            PlayNewMapMusic(arg1);
+            break;
+        case P2_CMD_FADE_DEFAULT_BGM:
+            Overworld_ChangeMusicToDefault();
+            break;
+        case P2_CMD_SHAKE_SCREEN:
+            gSpecialVar_0x8004 = 0;
+            gSpecialVar_0x8005 = arg1;
+            gSpecialVar_0x8006 = arg2;
+            gSpecialVar_0x8007 = arg3;
+            ShakeScreen();
             break;
         default:
             break;
@@ -3204,7 +3475,7 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
     if (command == P2_CMD_NONE)
     {
         // fix player standing still in running or jumping position
-        if (gPreviousP2Command == P2_CMD_RUN || gPreviousP2Command == P2_CMD_END_USE_SURF || gPreviousP2Command == P2_CMD_END_USE_ROCK_CLIMB)
+        if (gPreviousP2Command == P2_CMD_RUN || gPreviousP2Command == P2_CMD_END_USE_SURF || gPreviousP2Command == P2_CMD_END_USE_ROCK_CLIMB || objEvent->disableAnim)
             StartPlayer2Movement(sPlayer2CommandToMovement[P2_CMD_FACE_DIRECTION][objEvent->facingDirection - 1]);
         return;
     }
@@ -3218,25 +3489,31 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
     case P2_CMD_WALK_IN_PLACE:
     case P2_CMD_WALK_IN_PLACE_FAST:
     case P2_CMD_WALK_IN_PLACE_FASTER:
+    case P2_CMD_WALK_SLOW:
     case P2_CMD_WALK_NORMAL:
     case P2_CMD_WALK_FAST:
     case P2_CMD_RUN:
     case P2_CMD_JUMP:
     case P2_CMD_JUMP_2:
     case P2_CMD_RIDE_WATER_CURRENT:
+        objEvent->disableAnim = arg3;
         ScriptMovement_StartObjectMovementScript(arg2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, sPlayer2CommandToMovement[command][arg1 - 1]);
         break;
     case P2_CMD_USE_FIELD_MOVE:
-        ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_FIELD_MOVE, gSaveBlock2Ptr->player2Gender));
-        StartSpriteAnim(&gSprites[objEvent->spriteId], ANIM_FIELD_MOVE);
-        ObjectEventSetHeldMovement(objEvent, MOVEMENT_ACTION_START_ANIM_IN_DIRECTION);
+        if (!ObjectEventIsMovementOverridden(objEvent) || ObjectEventClearHeldMovementIfFinished(objEvent))
+        {
+            ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_FIELD_MOVE, gSaveBlock2Ptr->player2Gender));
+            StartSpriteAnim(&gSprites[objEvent->spriteId], ANIM_FIELD_MOVE);
+            ObjectEventSetHeldMovement(objEvent, MOVEMENT_ACTION_START_ANIM_IN_DIRECTION);
+        }
         break;
     case P2_CMD_END_FIELD_MOVE:
         ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, gSaveBlock2Ptr->player2Gender));
         StartSpriteAnim(&gSprites[objEvent->spriteId], arg1);
         break;
     case P2_CMD_PUSH_BOULDER:
-        StartStrengthAnim(GetObjectEventIdByLocalId(arg1), arg2);
+        if (GetObjectEventIdByLocalId(arg1) != OBJECT_EVENTS_COUNT)
+            StartStrengthAnim(GetObjectEventIdByLocalId(arg1), arg2);
         break;
     case P2_CMD_USE_ROCK_SMASH:
         ScriptMovement_StartObjectMovementScript(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, Common_Movement_RockSmashBreak);
@@ -3296,10 +3573,39 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
     case P2_CMD_ADD_OBJECT:
         TrySpawnObjectEvent(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
         if (arg2 != 0 && arg3 != 0)
+        {
             TryMoveObjectEventToMapCoords(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg2, arg3);
+            SetObjEventTemplateCoords(arg1, arg2, arg3);
+        }
+        break;
+    case P2_CMD_TURN_OBJECT:
+        ObjectEventTurnByLocalIdAndMap(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg2);
         break;
     case P2_CMD_APPLY_MOVEMENT:
         ScriptMovement_StartObjectMovementScript(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, sPlayer2MovementIdToScript[arg2]);
+        break;
+    case P2_CMD_SYNC_POSITION:
+        TryMoveObjectEventToMapCoords(OBJ_EVENT_ID_PLAYER_2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
+        ObjectEventTurn(objEvent, arg3);
+
+        metatileBehavior = MapGridGetMetatileBehaviorAt(arg1 + MAP_OFFSET, arg2 + MAP_OFFSET);
+
+        if (MetatileBehavior_IsSurfableWater(metatileBehavior) == TRUE
+        || (MetatileBehavior_IsBridgeOverWater(metatileBehavior) == TRUE && !IS_PLAYER_ONE))
+        {
+            ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_SURFING, gSaveBlock2Ptr->player2Gender));
+            gFieldEffectArguments[0] = arg1;
+            gFieldEffectArguments[1] = arg2;
+            gFieldEffectArguments[2] = objId;
+            if (objEvent->fieldEffectSpriteId)
+                DestroySprite(&gSprites[objEvent->fieldEffectSpriteId]);
+            objEvent->fieldEffectSpriteId = FieldEffectStart(FLDEFF_SURF_BLOB);
+            SetSurfBlob_BobState(objEvent->fieldEffectSpriteId, BOB_PLAYER_AND_MON);
+        }
+        else
+            ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, gSaveBlock2Ptr->player2Gender));
+
+        ObjectEventClearHeldMovementIfActive(objEvent);
         break;
     default:
         break;

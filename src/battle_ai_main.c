@@ -318,7 +318,7 @@ void BattleAI_SetupFlags(void)
         return;
     }
 
-    if (IsWildMonSmart() && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_TRAINER)))
+    if (IsWildMonSmart() && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
     {
         // smart wild AI
         gAiThinkingStruct->aiFlags[B_BATTLER_1] = GetAiFlags(0xFFFF, B_BATTLER_1);
@@ -1317,6 +1317,9 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
     if (effectiveness == UQ_4_12(0.0))
         RETURN_SCORE_MINUS(20);
 
+    if (effectiveness < UQ_4_12(1.0))
+        ADJUST_SCORE(-5);
+
     if (DoesBattlerIgnoreAbilityChecks(battlerAtk, abilityAtk, move))
         abilityDef = ABILITY_NONE;
 
@@ -2276,6 +2279,15 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         break;
     case EFFECT_PROTECT:
         {
+            if (aiData->hpPercents[battlerAtk] >= 50)
+                ADJUST_SCORE(-20);
+
+            if (GetBattlerPartyState(battlerAtk)->usedHeldItem == 0 || gBattleMons[battlerAtk].item != ITEM_NONE)
+                ADJUST_SCORE(-20);
+
+            if (weather & B_WEATHER_SUN)
+                ADJUST_SCORE(-20);
+
             bool32 decreased = FALSE;
             enum ProtectMethod protectMethod = GetMoveProtectMethod(move);
             switch (protectMethod)

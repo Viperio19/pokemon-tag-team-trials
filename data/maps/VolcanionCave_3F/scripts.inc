@@ -8,8 +8,19 @@ VolcanionCave_3F_MapScripts::
 VolcanionCave_3F_OnTransition:
 	goto_if_set FLAG_DOING_CREDITS, VolcanionCave_3F_EventScript_SetUpCredits
 	callnative UpdateStrengthBoulderPositions
-	call_if_ne VAR_VOLCANION_CAVE_3F_STATE, 0, VolcanionCave_3F_EventScript_SetWeatherFog
+	call_if_eq VAR_VOLCANION_CAVE_3F_STATE, 2, VolcanionCave_3F_EventScript_SetPlayer2Pos
+	call_if_ge VAR_VOLCANION_CAVE_3F_STATE, 2, VolcanionCave_3F_EventScript_SetWeatherFog
 	end
+
+VolcanionCave_3F_EventScript_SetPlayer2Pos::
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_SetPlayer2Pos2
+	setobjectxy LOCALID_PLAYER_2, 17, 22
+	return
+
+VolcanionCave_3F_EventScript_SetPlayer2Pos2::
+	setobjectxy LOCALID_PLAYER_2, 15, 22
+	return
 
 VolcanionCave_3F_EventScript_SetWeatherFog::
 	setweather WEATHER_FOG_HORIZONTAL
@@ -38,6 +49,7 @@ VolcanionCave_3F_EventScript_TrySpawnPlayer2::
 	setvar VAR_TEMP_1, 1
 	goto_if_set FLAG_DOING_CREDITS, VolcanionCave_3F_EventScript_DontSpawnPlayer2
 	goto_if_eq VAR_VOLCANION_CAVE_3F_STATE, 0, VolcanionCave_3F_EventScript_SpawnHiddenPlayer2
+	goto_if_eq VAR_VOLCANION_CAVE_3F_STATE, 1, VolcanionCave_3F_EventScript_SetPlayersForMultiplayerIntro
 	callnative TrySpawnPlayer2
 	end
 
@@ -49,10 +61,33 @@ VolcanionCave_3F_EventScript_SpawnHiddenPlayer2::
 	hideobjectat LOCALID_PLAYER_2, MAP_VOLCANION_CAVE_3F
 	end
 
+VolcanionCave_3F_EventScript_SetPlayersForMultiplayerIntro::
+	callnative SpawnPlayer2For3FIntro
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_SetPlayersForMultiplayerIntro1
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_SetPlayersForMultiplayerIntro2
+VolcanionCave_3F_EventScript_SetPlayersForMultiplayerIntro1::
+	hideobjectat LOCALID_PLAYER_2, MAP_VOLCANION_CAVE_3F
+	end
+VolcanionCave_3F_EventScript_SetPlayersForMultiplayerIntro2::
+	hideobjectat LOCALID_PLAYER, MAP_VOLCANION_CAVE_3F
+	setobjectxy LOCALID_PLAYER_2, 16, 35
+	end
+
 VolcanionCave_3F_OnFrame:
 	map_script_2 VAR_ACTION_ON_FRAME, 1, Player2_EventScript_Save
-	map_script_2 VAR_ACTION_ON_FRAME, 2, Player2_EventScript_FastConnectForMultiplayerBattle
+	map_script_2 VAR_ACTION_ON_FRAME, 2, Player2_EventScript_Reconnect
+	map_script_2 VAR_P2_INTERACTION_STATE, 10, EventScript_Player2_Warp
+	map_script_2 VAR_P2_INTERACTION_STATE, 15, VolcanionCave_3F_EventScript_DiglettPlayer2
+	map_script_2 VAR_P2_INTERACTION_STATE, 16, VolcanionCave_3F_EventScript_ZinniaPlayer2
+	map_script_2 VAR_P2_INTERACTION_STATE, 17, VolcanionCave_3F_EventScript_TeamRocketPlayer2
+	map_script_2 VAR_P2_INTERACTION_STATE, 18, VolcanionCave_3F_EventScript_CramorantPlayer2
 	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 0, VolcanionCave_3F_EventScript_EnterCave
+	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 1, VolcanionCave_3F_EventScript_EnterCaveMultiplayer
+	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 2, VolcanionCave_3F_EventScript_IntroPostBattle
+	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 4, VolcanionCave_3F_EventScript_DefeatedVolcanion
+	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 6, VolcanionCave_3F_EventScript_DefeatedTeamRocket
+	map_script_2 VAR_VOLCANION_CAVE_3F_STATE, 8, VolcanionCave_3F_EventScript_MultiplayerStartCredits
 	.2byte 0
 
 #define LOCALID_PLAYER_AQUA  VAR_0x800A
@@ -65,6 +100,7 @@ VolcanionCave_3F_EventScript_EnterCave::
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_PlayersEnter
 	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_PlayersEnter2
 VolcanionCave_3F_EventScript_Intro::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
 	delay 10
 	applymovement LOCALID_PLAYER_MAGMA, Common_Movement_WalkInPlaceFasterLeft
 	applymovement LOCALID_PLAYER_AQUA, Common_Movement_WalkInPlaceFasterRight
@@ -126,9 +162,20 @@ VolcanionCave_3F_EventScript_Intro::
 	closemessage
 	special WaitWeather
 	setwildbattle SPECIES_VOLCANION, 40, TRUE
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	special RemoveCameraObject
+	@ Multiplayer battle
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_DoLinkMultiWildBoss
+	@ Singleplayer battle
 	multi_fixed_players_vs_wild PARTNER_PLAYER_2
 	specialvar VAR_RESULT, GetBattleOutcome
 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, VolcanionCave_3F_EventScript_DefeatedVolcanion
+VolcanionCave_3F_EventScript_IntroPostBattle::
+	special SpawnCameraObject
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
 	message VolcanionCave_3F_Text_IntroAwNuts
 	waitmessage
 	closemessage
@@ -161,7 +208,7 @@ VolcanionCave_3F_EventScript_Intro::
 	playse SE_M_ROCK_THROW
 	call VolcanionCave_3F_EventScript_SetMetatilesRocksBroken
 	special DrawWholeMapView
-	setvar VAR_VOLCANION_CAVE_3F_STATE, 1
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 3
 	fadedefaultbgm
 	delay 100
 	applymovement LOCALID_PLAYER_MAGMA, Common_Movement_WalkInPlaceFasterLeft
@@ -171,15 +218,50 @@ VolcanionCave_3F_EventScript_Intro::
 	waitmessage
 	closemessage
 	special RemoveCameraObject
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_IntroEnd
 	special SpawnCameraObject
 	callnative IsPlayerOne
-	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraResetToAqua
-	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraResetToMagma
+	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraMoveLeft
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveRight
 	waitmovement 0
 	special RemoveCameraObject
 	forcesave
+	closemessage
+VolcanionCave_3F_EventScript_IntroEnd::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
+
+VolcanionCave_3F_EventScript_EnterCaveMultiplayer::
+	lock
+	special SpawnCameraObject
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_PlayerAquaEnterMultiplayer
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_PlayerMagmaEnterMultiplayer
+	end
+
+VolcanionCave_3F_EventScript_PlayerAquaEnterMultiplayer::
+	setvar LOCALID_PLAYER_AQUA, LOCALID_PLAYER
+	setvar LOCALID_PLAYER_MAGMA, LOCALID_PLAYER_2
+	goto VolcanionCave_3F_EventScript_PlayersEnterMultiplayer
+	end
+
+VolcanionCave_3F_EventScript_PlayerMagmaEnterMultiplayer::
+	setvar LOCALID_PLAYER_AQUA, LOCALID_PLAYER_2
+	setvar LOCALID_PLAYER_MAGMA, LOCALID_PLAYER
+	goto VolcanionCave_3F_EventScript_PlayersEnterMultiplayer
+	end
+	
+VolcanionCave_3F_EventScript_PlayersEnterMultiplayer::
+	setobjectxy LOCALID_PLAYER_MAGMA, 16, 36
+	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveWithPlayersEntering
+	applymovement LOCALID_PLAYER_AQUA, VolcanionCave_3F_Movement_PlayerAquaEnterCave
+	applymovement LOCALID_PLAYER_MAGMA, VolcanionCave_3F_Movement_Player2MagmaEnterCave
+	waitmovement 0
+	goto VolcanionCave_3F_EventScript_Intro
 
 VolcanionCave_3F_EventScript_PlayersEnter::
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveWithPlayersEntering
@@ -207,8 +289,8 @@ VolcanionCave_3F_EventScript_VolcanionCry::
 	setvar VAR_0x8006, 10  @ Num shakes
 	setvar VAR_0x8007, 4  @ Shake delay
 	applymovement LOCALID_3F_VOLCANION, Common_Movement_WalkInPlaceDown
-	call_if_eq VAR_VOLCANION_CAVE_3F_STATE, 0, VolcanionCave_3F_EventScript_IntroUnknownCry
-	call_if_ne VAR_VOLCANION_CAVE_3F_STATE, 0, VolcanionCave_3F_EventScript_IntroVolcanionCry
+	call_if_le VAR_VOLCANION_CAVE_3F_STATE, 2, VolcanionCave_3F_EventScript_IntroUnknownCry
+	call_if_ge VAR_VOLCANION_CAVE_3F_STATE, 3, VolcanionCave_3F_EventScript_IntroVolcanionCry
 	playmoncry SPECIES_VOLCANION, CRY_MODE_NORMAL
 	special ShakeScreen
 	delay 30
@@ -231,12 +313,12 @@ VolcanionCave_3F_EventScript_CameraFollowMagmaTryToStopAqua::
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraFollowMagmaTryToStopAqua
 	return
 
-VolcanionCave_3F_EventScript_CameraResetToAqua::
-	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraResetToAqua
+VolcanionCave_3F_EventScript_CameraMoveLeft::
+	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveLeft
 	return
 
-VolcanionCave_3F_EventScript_CameraResetToMagma::
-	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraResetToMagma
+VolcanionCave_3F_EventScript_CameraMoveRight::
+	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveRight
 	return
 
 VolcanionCave_3F_Movement_PlayerAquaEnterCave::
@@ -396,11 +478,11 @@ VolcanionCave_3F_Movement_PlayerGetKnockedBack::
 	unlock_facing_direction
 	step_end
 
-VolcanionCave_3F_Movement_CameraResetToAqua::
+VolcanionCave_3F_Movement_CameraMoveLeft::
 	walk_left
 	step_end
 
-VolcanionCave_3F_Movement_CameraResetToMagma::
+VolcanionCave_3F_Movement_CameraMoveRight::
 	walk_right
 	step_end
 
@@ -528,9 +610,8 @@ VolcanionCave_3F_OnLoad::
 	call_if_eq VAR_VOLCANION_CAVE_3F_STRENGTH_BUTTON_5, 100, VolcanionCave_3F_EventScript_RemoveRockBarrier5
 	call_if_eq VAR_VOLCANION_CAVE_3F_STRENGTH_BUTTON_6, 100, VolcanionCave_3F_EventScript_RemoveRockBarrier6
 	call_if_eq VAR_VOLCANION_CAVE_3F_STRENGTH_BUTTON_7, 100, VolcanionCave_3F_EventScript_RemoveRockBarrier7
-	call_if_eq VAR_TEMP_F, 0, VolcanionCave_3F_EventScript_SetMetatilesRedButtonPressed
-	call_if_eq VAR_TEMP_F, 1, VolcanionCave_3F_EventScript_SetMetatilesBlueButtonPressed
-	call_if_ge VAR_VOLCANION_CAVE_3F_STATE, 1, VolcanionCave_3F_EventScript_SetMetatilesRocksBroken
+	callnative UpdateGemMetatiles
+	call_if_ge VAR_VOLCANION_CAVE_3F_STATE, 3, VolcanionCave_3F_EventScript_SetMetatilesRocksBroken
 	call_if_eq VAR_GOLEM_ROCK_SLIDE_STATE, 0, VolcanionCave_3F_EventScript_SetMetatilesNoRockSlideBlockade
 	call_if_ne VAR_GOLEM_ROCK_SLIDE_STATE, 0, VolcanionCave_3F_EventScript_SetMetatilesRockSlideBlockade
 	call_if_set FLAG_SPAWN_VOLCANION_CAVE_3F_TEAM_ROCKET, VolcanionCave_3F_EventScript_SpawnTeamRocket
@@ -572,35 +653,27 @@ VolcanionCave_3F_EventScript_RemoveRockBarrier7::
 	return
 
 VolcanionCave_3F_EventScript_BlueButton::
+	enqueueplayer2command P2_CMD_PRESS_GEMS_BUTTON, 1
 	setvar VAR_TEMP_F, 1
 	playse SE_PIN
+	callnative UpdateGemMetatiles
 	goto_if_eq VAR_GOLEM_ROCK_SLIDE_STATE, 1, VolcanionCave_3F_EventScript_BlueButtonGolem
-	lockall
-	call VolcanionCave_3F_EventScript_SetMetatilesBlueButtonPressed
-	special DrawWholeMapView
-	releaseall
 	end
 
 VolcanionCave_3F_EventScript_BlueButtonGolem::
-	call VolcanionCave_3F_EventScript_SetMetatilesBlueButtonPressed
-	special DrawWholeMapView
 	goto_if_eq VAR_GOLEM_ROCK_SLIDE_TIMER, 200, VolcanionCave_3F_EventScript_WaitStartRockSlide
 	goto VolcanionCave_3F_EventScript_RockSlide
 	return
 
 VolcanionCave_3F_EventScript_RedButton::
+	enqueueplayer2command P2_CMD_PRESS_GEMS_BUTTON, 0
 	setvar VAR_TEMP_F, 0
 	playse SE_PIN
+	callnative UpdateGemMetatiles
 	goto_if_eq VAR_GOLEM_ROCK_SLIDE_STATE, 1, VolcanionCave_3F_EventScript_RedButtonGolem
-	lockall
-	call VolcanionCave_3F_EventScript_SetMetatilesRedButtonPressed
-	special DrawWholeMapView
-	releaseall
 	end
 
 VolcanionCave_3F_EventScript_RedButtonGolem::
-	call VolcanionCave_3F_EventScript_SetMetatilesRedButtonPressed
-	special DrawWholeMapView
 	goto_if_eq VAR_GOLEM_ROCK_SLIDE_TIMER, 200, VolcanionCave_3F_EventScript_WaitStartRockSlide
 	goto VolcanionCave_3F_EventScript_RockSlide
 	return
@@ -609,72 +682,6 @@ VolcanionCave_3F_EventScript_WaitStartRockSlide::
 	waitmovement 0
 	goto VolcanionCave_3F_EventScript_RockSlideAfterMovement
 	return	
-
-VolcanionCave_3F_EventScript_SetMetatilesBlueButtonPressed::
-	@ Golem puzzle
-	setmetatile 25, 31, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 30, 31, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 24, 37, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 28, 29, METATILE_Cave_CoolButton_Red, FALSE
-	setmetatile 24, 31, METATILE_Cave_CoolButton_Red, FALSE
-	setmetatile 27, 28, METATILE_Cave_CoolGem_Blue_Floor_Empty, FALSE
-	setmetatile 24, 30, METATILE_Cave_CoolGem_Blue_WaterEdge_Empty, FALSE
-	setmetatile 23, 33, METATILE_Cave_CoolGem_Blue_Mud_Empty, FALSE
-	setmetatile 25, 33, METATILE_Cave_CoolGem_Blue_Floor_Empty, FALSE
-	setmetatile 28, 33, METATILE_Cave_CoolGem_Blue_Floor_Empty, FALSE
-	setmetatile 29, 34, METATILE_Cave_CoolGem_Blue_Floor_Empty, FALSE
-	setmetatile 26, 36, METATILE_Cave_CoolGem_Blue_Floor_Empty, FALSE
-	setmetatile 25, 28, METATILE_Cave_CoolGem_Red_Floor_Full, TRUE
-	setmetatile 29, 31, METATILE_Cave_CoolGem_Red_Floor_Full, TRUE
-	setmetatile 27, 34, METATILE_Cave_CoolGem_Red_WaterEdge_Full, TRUE
-	setmetatile 24, 36, METATILE_Cave_CoolGem_Red_Floor_Full, TRUE
-	setmetatile 27, 37, METATILE_Cave_CoolGem_Red_Floor_Full, TRUE
-	@ Agent diggs puzzle
-	setmetatile 1, 10, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 10, 1, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 10, 18, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 1, 9, METATILE_Cave_CoolButton_Red, FALSE
-	setmetatile 4, 18, METATILE_Cave_CoolButton_Red, FALSE
-	setmetatile 6, 19, METATILE_Cave_CoolButton_Red, FALSE
-	setmetatile 7, 1, METATILE_Cave_CoolGem_Blue_FloorSmooth_Empty, FALSE
-	setmetatile 1, 8, METATILE_Cave_CoolGem_Blue_FloorSmooth_Empty, FALSE
-	setmetatile 5, 8, METATILE_Cave_CoolGem_Blue_FloorSmooth_Empty, FALSE
-	setmetatile 9, 1, METATILE_Cave_CoolGem_Red_FloorSmooth_Full, TRUE
-	setmetatile 9, 10, METATILE_Cave_CoolGem_Red_Floor_Full, TRUE
-	return
-
-VolcanionCave_3F_EventScript_SetMetatilesRedButtonPressed::
-	@ Golem puzzle
-	setmetatile 25, 31, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 30, 31, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 24, 37, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 28, 29, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 24, 31, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 27, 28, METATILE_Cave_CoolGem_Blue_Floor_Full, TRUE
-	setmetatile 24, 30, METATILE_Cave_CoolGem_Blue_WaterEdge_Full, TRUE
-	setmetatile 23, 33, METATILE_Cave_CoolGem_Blue_Mud_Full, TRUE
-	setmetatile 25, 33, METATILE_Cave_CoolGem_Blue_Floor_Full, TRUE
-	setmetatile 28, 33, METATILE_Cave_CoolGem_Blue_Floor_Full, TRUE
-	setmetatile 29, 34, METATILE_Cave_CoolGem_Blue_Floor_Full, TRUE
-	setmetatile 26, 36, METATILE_Cave_CoolGem_Blue_Floor_Full, TRUE
-	setmetatile 25, 28, METATILE_Cave_CoolGem_Red_Floor_Empty, FALSE
-	setmetatile 29, 31, METATILE_Cave_CoolGem_Red_Floor_Empty, FALSE
-	setmetatile 27, 34, METATILE_Cave_CoolGem_Red_WaterEdge_Empty, FALSE
-	setmetatile 24, 36, METATILE_Cave_CoolGem_Red_Floor_Empty, FALSE
-	setmetatile 27, 37, METATILE_Cave_CoolGem_Red_Floor_Empty, FALSE
-	@ Agent diggs puzzle
-	setmetatile 1, 10, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 10, 1, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 10, 18, METATILE_Cave_CoolButton_Blue, FALSE
-	setmetatile 1, 9, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 4, 18, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 6, 19, METATILE_Cave_CoolButton_Pressed, FALSE
-	setmetatile 7, 1, METATILE_Cave_CoolGem_Blue_FloorSmooth_Full, TRUE
-	setmetatile 1, 8, METATILE_Cave_CoolGem_Blue_FloorSmooth_Full, TRUE
-	setmetatile 5, 8, METATILE_Cave_CoolGem_Blue_FloorSmooth_Full, TRUE
-	setmetatile 9, 1, METATILE_Cave_CoolGem_Red_FloorSmooth_Empty, FALSE
-	setmetatile 9, 10, METATILE_Cave_CoolGem_Red_Floor_Empty, FALSE
-	return
 
 VolcanionCave_3F_EventScript_SetMetatilesRocksBroken::
 	setmetatile 10, 24, METATILE_Cave_FloorSmooth_Top, FALSE
@@ -695,14 +702,17 @@ VolcanionCave_3F_EventScript_SetHPBar::
 	case_call 2, VolcanionCave_3F_EventScript_SetHPBarYellow
 	case_call 3, VolcanionCave_3F_EventScript_SetHPBarRed
 	goto_if_eq VAR_LOCALID_CURRENT_HP_BAR, 0, VolcanionCave_3F_EventScript_AddNoHPBar
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_LOCALID_CURRENT_HP_BAR, VAR_LOCALID_CURRENT_HP_BAR
 	addobject VAR_LOCALID_CURRENT_HP_BAR
 	setobjectxyperm VAR_LOCALID_CURRENT_HP_BAR, 16, 19
 	setobjectxy VAR_LOCALID_CURRENT_HP_BAR, 16, 19
+	enqueueplayer2command P2_CMD_ADD_OBJECT, VAR_LOCALID_CURRENT_HP_BAR, 16, 19
 	return
 
 VolcanionCave_3F_EventScript_RemoveHPBar::
 	setobjectxyperm VAR_LOCALID_CURRENT_HP_BAR, 43, 18
 	setobjectxy VAR_LOCALID_CURRENT_HP_BAR, 43, 18
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, VAR_LOCALID_CURRENT_HP_BAR, 43, 18
 	return
 
 VolcanionCave_3F_EventScript_AddNoHPBar::
@@ -769,6 +779,9 @@ VolcanionCave_3F_EventScript_Volcanion::
 	lock
 	call VolcanionCave_3F_EventScript_VolcanionCry
 	closemessage
+	setwildbattle SPECIES_VOLCANION, 40, TRUE
+	callnative IsMultiplayer
+	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_DoLinkMultiWildBoss
 	goto_if_unset FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, VolcanionCave_3F_EventScript_AskVolcanionMultiBattle
 	clearflag FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER
 	getplayerxy VAR_0x8008, VAR_0x8009
@@ -776,7 +789,6 @@ VolcanionCave_3F_EventScript_Volcanion::
 	callnative IsPlayerOne
 	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_PlayerWalkLeftForBattle
 	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_PlayerWalkRightForBattle
-	setwildbattle SPECIES_VOLCANION, 40, TRUE
 	multi_fixed_players_vs_wild PARTNER_PLAYER_2
 	specialvar VAR_RESULT, GetBattleOutcome
 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, VolcanionCave_3F_EventScript_DefeatedVolcanion
@@ -785,8 +797,8 @@ VolcanionCave_3F_EventScript_Volcanion::
 	special RemoveCameraObject
 	special SpawnCameraObject
 	callnative IsPlayerOne
-	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraResetToAqua
-	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraResetToMagma
+	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraMoveLeft
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveRight
 	waitmovement 0
 	special RemoveCameraObject
 	release
@@ -858,6 +870,8 @@ VolcanionCave_3F_Movement_CameraCenterRightForBattle::
 	step_end
 
 VolcanionCave_3F_EventScript_DefeatedVolcanion::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 5
 	setvar VAR_CURRENT_HP_BAR_COLOR, 0
 	call VolcanionCave_3F_EventScript_SetHPBar
 	playmoncry SPECIES_VOLCANION, CRY_MODE_NORMAL
@@ -869,6 +883,15 @@ VolcanionCave_3F_EventScript_DefeatedVolcanion::
 	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_SetLocalIdsPlayer2
 	applymovement LOCALID_PLAYER_MAGMA, Common_Movement_WalkInPlaceFasterLeft
 	applymovement LOCALID_PLAYER_AQUA, Common_Movement_WalkInPlaceFasterRight
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_WeDidIt
+	special SpawnCameraObject
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CameraMoveRight
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveLeft
+	waitmovement 0
+	special RemoveCameraObject
+VolcanionCave_3F_EventScript_WeDidIt::
 	waitmovement 0
 	message VolcanionCave_3F_Text_WeDidIt
 	delay 25
@@ -1041,9 +1064,9 @@ VolcanionCave_3F_Movement_DiglettThrowJailCell::
 	step_end
 
 VolcanionCave_3F_Movement_JailCellShake::
-	levitate
+	shake
 	delay_16
-	stop_levitate
+	stop_shake
 	delay_16
 	delay_16
 	step_end
@@ -1200,13 +1223,77 @@ VolcanionCave_3F_Text_Epilogue::
 	.string "TO BE CONTINUED IN:\n"
 	.string "{PAUSE 60}POKéMON LEGENDS Z-A\p$"
 
+#define LOCALID_CUTSCENE_PLAYER VAR_0x800A
+#define VAR_CUTSCENE_TEAM       VAR_0x800B
+
+VolcanionCave_3F_EventScript_ZinniaTrigger::
+	lock
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_ZinniaMultiplayer
+	setvar LOCALID_CUTSCENE_PLAYER LOCALID_PLAYER
+	callnative IsPlayerOne
+	setvar VAR_CUTSCENE_TEAM, 2
+	subvar VAR_CUTSCENE_TEAM, VAR_RESULT
+	goto VolcanionCave_3F_EventScript_ZinniaEnter
+	end
+
+VolcanionCave_3F_EventScript_ZinniaMultiplayer::
+	message gText_PleaseWaitNoCancel
+	waitmessage
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 16
+VolcanionCave_3F_EventScript_ZinniaWaitForPlayer2::
+	delay 1
+	goto_if_ne VAR_P2_INTERACTION_STATE, 16, VolcanionCave_3F_EventScript_ZinniaWaitForPlayer2
+	closemessage
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setvar VAR_SHARED_CUTSCENE_STATE, 1
+
+	@ Set current player in control of text
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP1ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP2ControlsText
+	setvar LOCALID_CUTSCENE_PLAYER LOCALID_PLAYER
+	copyvar VAR_CUTSCENE_TEAM VAR_ONE_PLAYER_CONTROLS_TEXT 
+
+	@ Start cutscene for both players
+	goto VolcanionCave_3F_EventScript_ZinniaEnter
+	end
+
+VolcanionCave_3F_EventScript_ZinniaPlayer2::
+	lock
+	setvar VAR_P2_INTERACTION_STATE, 0
+	getplayerxy VAR_0x8002, VAR_0x8003
+
+	@ Move to other player position
+	special SpawnCameraObject
+	fadescreen FADE_TO_BLACK
+	setobjectxy LOCALID_CAMERA, 4, 38
+	fadescreen FADE_FROM_BLACK
+	callnative UpdateSaveBlockPosToCamera
+	special DrawWholeMapView
+	special RemoveCameraObject
+	delay 10
+
+	@ Set other player in control of text
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP2ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP1ControlsText
+	setvar LOCALID_CUTSCENE_PLAYER LOCALID_PLAYER_2
+	copyvar VAR_CUTSCENE_TEAM VAR_ONE_PLAYER_CONTROLS_TEXT 
+
+	@ Start cutscene for both players
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 16
+	setvar VAR_SHARED_CUTSCENE_STATE, 2
+	goto VolcanionCave_3F_EventScript_ZinniaEnter
+	end
+
 VolcanionCave_3F_EventScript_ZinniaEnter::
 	setvar VAR_ZINNIA_STATE, 1
 	addobject LOCALID_3F_WHISMUR
 	applymovement LOCALID_3F_WHISMUR, VolcanionCave_3F_Movement_WhismurEnter
 	delay 4
 	playse SE_LEDGE
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerGetPushedByWhismur
+	applymovement LOCALID_CUTSCENE_PLAYER, VolcanionCave_3F_Movement_PlayerGetPushedByWhismur
 	waitmovement 0
 	callnative HideWarpArrow
 	playmoncry SPECIES_WHISMUR, CRY_MODE_NORMAL
@@ -1219,12 +1306,17 @@ VolcanionCave_3F_EventScript_ZinniaEnter::
 	setobjectxyperm LOCALID_3F_ZINNIA, 4, 38
 	setobjectxy LOCALID_3F_ZINNIA, 4, 39
 	applymovement LOCALID_3F_ZINNIA, VolcanionCave_3F_Movement_ZinniaEnter
-	delay 30
-	playse SE_PIN
 	waitmovement 0
-	callnative IsPlayerOne
-	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_ZinniaDialogueAqua
-	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_ZinniaDialogueMagma
+	delay 10
+	call_if_eq VAR_CUTSCENE_TEAM, 1, VolcanionCave_3F_EventScript_ZinniaIntroAqua
+	call_if_eq VAR_CUTSCENE_TEAM, 2, VolcanionCave_3F_EventScript_ZinniaIntroMagma
+	waitmessage
+	waitse
+	playse SE_PIN
+	applymovement LOCALID_3F_ZINNIA, VolcanionCave_3F_Movement_ZinniaNoticePlayer
+	waitmovement 0
+	call_if_eq VAR_CUTSCENE_TEAM, 1, VolcanionCave_3F_EventScript_ZinniaDialogueAqua
+	call_if_eq VAR_CUTSCENE_TEAM, 2, VolcanionCave_3F_EventScript_ZinniaDialogueMagma
 	waitmessage
 	applymovement LOCALID_3F_ZINNIA, Common_Movement_WalkInPlaceUp
 	waitmovement 0
@@ -1253,9 +1345,8 @@ VolcanionCave_3F_EventScript_ZinniaEnter::
 	applymovement LOCALID_3F_WHISMUR, VolcanionCave_3F_Movement_WhismurRunToVolcanion
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveWithWhismurToVolcanion
 	waitmovement 0
-	callnative IsPlayerOne
-	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_AsterUsedScreeeechAqua
-	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_AsterUsedScreeeechMagma
+	call_if_eq VAR_CUTSCENE_TEAM, 1, VolcanionCave_3F_EventScript_AsterUsedScreeeechAqua
+	call_if_eq VAR_CUTSCENE_TEAM, 2, VolcanionCave_3F_EventScript_AsterUsedScreeeechMagma
 	waitmessage
 	setvar VAR_0x8004, 0  @ Vertical pan
 	setvar VAR_0x8005, 7  @ Horizontal pan
@@ -1292,8 +1383,21 @@ VolcanionCave_3F_EventScript_ZinniaEnter::
 	message VolcanionCave_3F_Text_GoodJobAster
 	waitmessage
 	closemessage
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
+	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
 	end
+
+VolcanionCave_3F_EventScript_ZinniaIntroAqua::
+	message VolcanionCave_3F_Text_ZinniaIntroAqua
+	return
+
+VolcanionCave_3F_EventScript_ZinniaIntroMagma::
+	message VolcanionCave_3F_Text_ZinniaIntroMagma
+	return
 
 VolcanionCave_3F_EventScript_ZinniaDialogueAqua::
 	message VolcanionCave_3F_Text_ZinniaDialogueAqua
@@ -1326,7 +1430,9 @@ VolcanionCave_3F_Movement_PlayerGetPushedByWhismur::
 
 VolcanionCave_3F_Movement_ZinniaEnter::
 	walk_up
-	delay_16
+	step_end
+
+VolcanionCave_3F_Movement_ZinniaNoticePlayer::
 	emote_exclamation_mark
 	walk_in_place_right
 	step_end
@@ -1520,11 +1626,19 @@ VolcanionCave_3F_Movement_CameraMoveBackToZinnia::
 VolcanionCave_3F_Text_WhismurCry::
 	.string "{SPEAKER NAME_WHISMUR COLOR_ZINNIA}Walawala!\p$"
 
-VolcanionCave_3F_Text_ZinniaDialogueAqua::
+VolcanionCave_3F_Text_ZinniaIntroAqua::
 	.string "{SPEAKER NAME_AQUA_QUESTION COLOR_ZINNIA}Come on, ASTER!\p"
 	.string "We're so close to finding what we're\n"
 	.string "looking for, I can feel it!\p"
-	.string "{SPEAKER NAME_PLAYER_AQUA COLOR_AQUA}And what do we have here?\p"
+	.string "{SPEAKER NAME_PLAYER_AQUA COLOR_AQUA}And what do we have here?\p$"
+
+VolcanionCave_3F_Text_ZinniaIntroMagma::
+	.string "{SPEAKER NAME_AQUA_QUESTION COLOR_ZINNIA}Come on, ASTER!\p"
+	.string "We're so close to finding what we're\n"
+	.string "looking for, I can feel it!\p"
+	.string "{SPEAKER NAME_PLAYER_MAGMA COLOR_MAGMA}Weird.\p$"
+
+VolcanionCave_3F_Text_ZinniaDialogueAqua::
 	.string "{SPEAKER NAME_AQUA_QUESTION COLOR_ZINNIA}Excuse me?\p"
 	.string "{SPEAKER NAME_PLAYER_AQUA COLOR_AQUA}Just when I thought I found a new\n"
 	.string "AQUA GRUNT to befriend, this walking\l"
@@ -1537,7 +1651,7 @@ VolcanionCave_3F_Text_ZinniaDialogueAqua::
 	.string "isn't even dyed orange!\p"
 	.string "This is TEAM AQUA, not the CIRCUS!!\p"
 	.string "{SPEAKER NAME_AQUA_QUESTION COLOR_ZINNIA}Wow, and here I thought this was\n"
-	.string "a pretty convicing disguise.\p"
+	.string "a pretty convincing disguise.\p"
 	.string "You found me out, I'm not actually\n"
 	.string "a TEAM AQUA GRUNT.\p"
 	.string "{SPEAKER NAME_PLAYER_AQUA COLOR_AQUA}YOU'RE A SPY FROM TEAM MAGMA????\p"
@@ -1563,10 +1677,6 @@ VolcanionCave_3F_Text_ZinniaDialogueAqua::
 	.string "{SPEAKER NAME_ZINNIA COLOR_ZINNIA}You betcha!\p$"
 
 VolcanionCave_3F_Text_ZinniaDialogueMagma::
-	.string "{SPEAKER NAME_AQUA_QUESTION COLOR_ZINNIA}Come on, ASTER!\p"
-	.string "We're so close to finding what we're\n"
-	.string "looking for, I can feel it!\p"
-	.string "{SPEAKER NAME_PLAYER_MAGMA COLOR_MAGMA}Weird.\p"
 	.string "{SPEAKER NAME_AQUA_QUESTION COLOR_ZINNIA}Excuse me?\p"
 	.string "{SPEAKER NAME_PLAYER_MAGMA COLOR_MAGMA}Your hair, it's not orange like the\n"
 	.string "rest of the AQUA GRUNTS.\p"
@@ -1649,10 +1759,9 @@ VolcanionCave_3F_EventScript_Whismur::
 	end
 
 VolcanionCave_3F_EventScript_Golem::
-	applymovement LOCALID_3F_GOLEM, Common_Movement_FacePlayer
+	lock
+	applymovement LOCALID_3F_GOLEM, Common_Movement_FacePlayer, P2_MOVEMENT_FACE_PLAYER_2
 	goto_if_set FLAG_ROCK_SLIDE_HIT_VOLCANION, VolcanionCave_3F_EventScript_GolemSatisfied
-	call VolcanionCave_3F_EventScript_SetMetatilesRockSlideBlockade
-	special DrawWholeMapView
 	playmoncry SPECIES_GOLEM_ALOLA, CRY_MODE_ENCOUNTER
 	message VolcanionCave_3F_Text_GolemCry
 	waitmoncry
@@ -1666,6 +1775,9 @@ VolcanionCave_3F_EventScript_Golem::
 	closemessage
 	delay 20
 	playbgm MUS_VS_VOLCANION, FALSE
+	enqueueplayer2command P2_CMD_SET_ROCK_SLIDE_BLOCKADE, TRUE
+	call VolcanionCave_3F_EventScript_SetMetatilesRockSlideBlockade
+	special DrawWholeMapView
 	call VolcanionCave_3F_EventScript_RockSlideSpawnRocks
 	resetobjectsubpriority LOCALID_3F_ROCK_SLIDE_1, MAP_VOLCANION_CAVE_3F
 	resetobjectsubpriority LOCALID_3F_ROCK_SLIDE_2, MAP_VOLCANION_CAVE_3F
@@ -1673,11 +1785,11 @@ VolcanionCave_3F_EventScript_Golem::
 	message VolcanionCave_3F_Text_GolemUsedRockSlide
 	delay 5
 	playse SE_PIN
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerNoticeRockSlide
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerNoticeRockSlide, P2_MOVEMENT_PLAYER_NOTICE_ROCK_SLIDE
 	waitmovement 0
 	waitmessage
 	closemessage
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerDodgeRockSlideLeftDown
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerDodgeRockSlideLeftDown, P2_MOVEMENT_PLAYER_DODGE_ROCK_SLIDE_LEFT_DOWN
 	call VolcanionCave_3F_EventScript_RockSlideDropRocks
 	call VolcanionCave_3F_EventScript_RockSlideRemoveRocks
 	callnative IsPlayerOne
@@ -1687,13 +1799,13 @@ VolcanionCave_3F_EventScript_Golem::
 	call VolcanionCave_3F_EventScript_RockSlideSpawnRocks
 	delay 5
 	playse SE_PIN
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerNoticeRockSlide
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerNoticeRockSlide, P2_MOVEMENT_PLAYER_NOTICE_ROCK_SLIDE
 	waitmovement 0
 	delay 20
 	callnative IsPlayerOne
 	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_GottaRunAqua
 	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_GottaRunMagma
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerDodgeRockSlideUp
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerDodgeRockSlideUp, P2_MOVEMENT_PLAYER_DODGE_ROCK_SLIDE_UP
 	call VolcanionCave_3F_EventScript_RockSlideDropRocks
 	call VolcanionCave_3F_EventScript_RockSlideRemoveRocks
 	closemessage
@@ -1703,6 +1815,7 @@ VolcanionCave_3F_EventScript_Golem::
 	end
 
 VolcanionCave_3F_EventScript_GolemUsedRockSlide::
+	enqueueplayer2command P2_CMD_PLAY_BGM, MUS_VS_VOLCANION
 	playbgm MUS_VS_VOLCANION, FALSE
 	call VolcanionCave_3F_EventScript_RockSlideSpawnRocks
 	resetobjectsubpriority LOCALID_3F_ROCK_SLIDE_1, MAP_VOLCANION_CAVE_3F
@@ -1711,17 +1824,18 @@ VolcanionCave_3F_EventScript_GolemUsedRockSlide::
 	message VolcanionCave_3F_Text_GolemUsedRockSlide
 	delay 5
 	playse SE_PIN
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerNoticeRockSlide
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerNoticeRockSlide, P2_MOVEMENT_PLAYER_NOTICE_ROCK_SLIDE
 	waitmovement 0
 	waitmessage
 	delay 20
 	callnative IsPlayerOne
 	call_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_GottaRunAqua
 	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_GottaRunMagma
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerDodgeRockSlideLeftDown
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerDodgeRockSlideLeftDown, P2_MOVEMENT_PLAYER_DODGE_ROCK_SLIDE_LEFT_DOWN
 	call VolcanionCave_3F_EventScript_RockSlideDropRocks
 	call VolcanionCave_3F_EventScript_RockSlideRemoveRocks
 	closemessage
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_GOLEM_ROCK_SLIDE_STATE, 4
 	setvar VAR_GOLEM_ROCK_SLIDE_STATE, 1
 	setvar VAR_GOLEM_ROCK_SLIDE_TIMER, 0
 	goto VolcanionCave_3F_EventScript_RockSlide
@@ -1754,6 +1868,7 @@ VolcanionCave_3F_EventScript_RockSlideSpawnRocks::
 	setvar VAR_0x8006, 10  @ Num shakes
 	setvar VAR_0x8007, 4  @ Shake delay
 	special ShakeScreen
+	enqueueplayer2command P2_CMD_SHAKE_SCREEN, VAR_0x8005, VAR_0x8006, VAR_0x8007
 
 	@ Spawn rocks
 	getplayerxy VAR_0x8008, VAR_0x8009
@@ -1783,13 +1898,13 @@ VolcanionCave_3F_EventScript_RockSlideDropRocks::
 	applymovement LOCALID_3F_ROCK_SLIDE_3, VolcanionCave_3F_Movement_Rock3FallDown
 	applymovement LOCALID_3F_ROCK_SLIDE_2, VolcanionCave_3F_Movement_Rock2FallDown
 	delay 30
-	playse SE_FALL
+	playse_multiplayer SE_FALL
 	delay 20
-	playse SE_M_ROCK_THROW
+	playse_multiplayer SE_M_ROCK_THROW
 	delay 8
-	playse SE_M_ROCK_THROW
+	playse_multiplayer SE_M_ROCK_THROW
 	delay 8
-	playse SE_M_ROCK_THROW
+	playse_multiplayer SE_M_ROCK_THROW
 	waitmovement 0
 	return
 
@@ -1924,8 +2039,9 @@ VolcanionCave_3F_Text_GottaRunMagma::
 
 VolcanionCave_3F_EventScript_RockSlideHitPlayer::
 	setvar VAR_GOLEM_ROCK_SLIDE_STATE, 4
-	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerFlicker
+	applymovement LOCALID_PLAYER, VolcanionCave_3F_Movement_PlayerFlicker, P2_MOVEMENT_PLAYER_FLICKER
 	waitmovement 0
+	enqueueplayer2command P2_CMD_FADE_DEFAULT_BGM
 	fadedefaultbgm
 	message VolcanionCave_3F_Text_YouGotHit
 	waitmessage
@@ -1954,20 +2070,25 @@ VolcanionCave_3F_Text_YouGotHit::
 	.string "For now…\p$"
 
 VolcanionCave_3F_EventScript_RockSlideHitVolcanion::
-	call VolcanionCave_3F_EventScript_SetMetatilesNoRockSlideBlockade
-	special DrawWholeMapView
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_ROCK_SLIDE_HIT_VOLCANION, TRUE
 	setflag FLAG_ROCK_SLIDE_HIT_VOLCANION
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_GOLEM_ROCK_SLIDE_STATE, 0
 	setvar VAR_GOLEM_ROCK_SLIDE_STATE, 0
-	applymovement LOCALID_3F_VOLCANION, VolcanionCave_3F_Movement_VolcanionFlicker
-	applymovement VAR_LOCALID_CURRENT_HP_BAR, VolcanionCave_3F_Movement_VolcanionFlicker
+	applymovement LOCALID_3F_VOLCANION, VolcanionCave_3F_Movement_VolcanionFlicker, P2_MOVEMENT_VOLCANION_FLICKER
+	applymovement VAR_LOCALID_CURRENT_HP_BAR, VolcanionCave_3F_Movement_VolcanionFlicker, P2_MOVEMENT_VOLCANION_FLICKER
 	waitmovement 0
 	addvar VAR_CURRENT_HP_BAR_COLOR, 1
-	applymovement LOCALID_3F_VOLCANION, VolcanionCave_3F_Movement_VolcanionSetVisible
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_CURRENT_HP_BAR_COLOR, VAR_CURRENT_HP_BAR_COLOR
+	applymovement LOCALID_3F_VOLCANION, VolcanionCave_3F_Movement_VolcanionSetVisible, P2_MOVEMENT_VOLCANION_SET_INVISIBLE
 	call VolcanionCave_3F_EventScript_SetHPBar
 	lock
 	message VolcanionCave_3F_Text_VolcanionGotHit
 	waitmessage
+	enqueueplayer2command P2_CMD_FADE_DEFAULT_BGM
 	fadedefaultbgm
+	enqueueplayer2command P2_CMD_SET_ROCK_SLIDE_BLOCKADE, FALSE
+	call VolcanionCave_3F_EventScript_SetMetatilesNoRockSlideBlockade
+	special DrawWholeMapView
 	call VolcanionCave_3F_EventScript_VolcanionCry
 	closemessage
 	delay 10
@@ -2016,10 +2137,10 @@ VolcanionCave_3F_EventScript_GolemSatisfied::
 	end
 
 VolcanionCave_3F_EventScript_Hole1A::
-	jumphole VolcanionCave_3F_Movement_Hole1AToB, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole1AToB, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_EventScript_Hole1B::
-	jumphole VolcanionCave_3F_Movement_Hole1BToA, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole1BToA, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_Movement_Hole1AToB::
 	walk_fast_up
@@ -2054,10 +2175,10 @@ VolcanionCave_3F_Movement_Hole1BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole2A::
-	jumphole VolcanionCave_3F_Movement_Hole2AToB, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole2AToB, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_EventScript_Hole2B::
-	jumphole VolcanionCave_3F_Movement_Hole2BToA, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole2BToA, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_Movement_Hole2AToB::
 	walk_fast_down
@@ -2080,10 +2201,10 @@ VolcanionCave_3F_Movement_Hole2BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole3A::
-	jumphole VolcanionCave_3F_Movement_Hole3AToB, VolcanionCave_3F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_3F_Movement_Hole3AToB, VolcanionCave_3F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_3F_EventScript_Hole3B::
-	jumphole VolcanionCave_3F_Movement_Hole3BToA, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole3BToA, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_Movement_Hole3AToB::
 	walk_fast_left
@@ -2102,10 +2223,10 @@ VolcanionCave_3F_Movement_Hole3BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole4A::
-	jumphole VolcanionCave_3F_Movement_Hole4AToB, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole4AToB, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_EventScript_Hole4B::
-	jumphole VolcanionCave_3F_Movement_Hole4BToA, VolcanionCave_3F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_3F_Movement_Hole4BToA, VolcanionCave_3F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_3F_Movement_Hole4AToB::
 	walk_fast_left
@@ -2130,10 +2251,10 @@ VolcanionCave_3F_Movement_Hole4BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole5A::
-	jumphole VolcanionCave_3F_Movement_Hole5AToB, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole5AToB, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_EventScript_Hole5B::
-	jumphole VolcanionCave_3F_Movement_Hole5BToA, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole5BToA, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_Movement_Hole5AToB::
 	walk_fast_down
@@ -2194,10 +2315,10 @@ VolcanionCave_3F_Movement_Hole5BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole6A::
-	jumphole VolcanionCave_3F_Movement_Hole6AToB, VolcanionCave_3F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_3F_Movement_Hole6AToB, VolcanionCave_3F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_3F_EventScript_Hole6B::
-	jumphole VolcanionCave_3F_Movement_Hole6BToA, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole6BToA, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_Movement_Hole6AToB::
 	walk_fast_down
@@ -2222,10 +2343,10 @@ VolcanionCave_3F_Movement_Hole6BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole7A::
-	jumphole VolcanionCave_3F_Movement_Hole7AToB, VolcanionCave_3F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_3F_Movement_Hole7AToB, VolcanionCave_3F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_3F_EventScript_Hole7B::
-	jumphole VolcanionCave_3F_Movement_Hole7BToA, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole7BToA, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_Movement_Hole7AToB::
 	walk_fast_right
@@ -2280,10 +2401,10 @@ VolcanionCave_3F_Movement_Hole7BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole8A::
-	jumphole VolcanionCave_3F_Movement_Hole8AToB, VolcanionCave_3F_Movement_ExitHoleEast
+	jumpholep2 VolcanionCave_3F_Movement_Hole8AToB, VolcanionCave_3F_Movement_ExitHoleEast, P2_MOVEMENT_EXIT_HOLE_EAST
 
 VolcanionCave_3F_EventScript_Hole8B::
-	jumphole VolcanionCave_3F_Movement_Hole8BToA, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole8BToA, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_Movement_Hole8AToB::
 	walk_fast_right
@@ -2330,10 +2451,10 @@ VolcanionCave_3F_Movement_Hole8BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole9A::
-	jumphole VolcanionCave_3F_Movement_Hole9AToB, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole9AToB, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_EventScript_Hole9B::
-	jumphole VolcanionCave_3F_Movement_Hole9BToA, VolcanionCave_3F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_3F_Movement_Hole9BToA, VolcanionCave_3F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_3F_Movement_Hole9AToB::
 	walk_fast_down
@@ -2372,10 +2493,10 @@ VolcanionCave_3F_Movement_Hole9BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole10A::
-	jumphole VolcanionCave_3F_Movement_Hole10AToB, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole10AToB, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_EventScript_Hole10B::
-	jumphole VolcanionCave_3F_Movement_Hole10BToA, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole10BToA, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_Movement_Hole10AToB::
 	walk_fast_right
@@ -2396,10 +2517,10 @@ VolcanionCave_3F_Movement_Hole10BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole11A::
-	jumphole VolcanionCave_3F_Movement_Hole11AToB, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole11AToB, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_EventScript_Hole11B::
-	jumphole VolcanionCave_3F_Movement_Hole11BToA, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole11BToA, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_Movement_Hole11AToB::
 	walk_fast_down
@@ -2422,10 +2543,10 @@ VolcanionCave_3F_Movement_Hole11BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole12A::
-	jumphole VolcanionCave_3F_Movement_Hole12AToB, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole12AToB, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_EventScript_Hole12B::
-	jumphole VolcanionCave_3F_Movement_Hole12BToA, VolcanionCave_3F_Movement_ExitHoleEast
+	jumpholep2 VolcanionCave_3F_Movement_Hole12BToA, VolcanionCave_3F_Movement_ExitHoleEast, P2_MOVEMENT_EXIT_HOLE_EAST
 
 VolcanionCave_3F_Movement_Hole12AToB::
 	walk_fast_down
@@ -2480,10 +2601,10 @@ VolcanionCave_3F_Movement_Hole12BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole13A::
-	jumphole VolcanionCave_3F_Movement_Hole13AToB, VolcanionCave_3F_Movement_ExitHoleWest
+	jumpholep2 VolcanionCave_3F_Movement_Hole13AToB, VolcanionCave_3F_Movement_ExitHoleWest, P2_MOVEMENT_EXIT_HOLE_WEST
 
 VolcanionCave_3F_EventScript_Hole13B::
-	jumphole VolcanionCave_3F_Movement_Hole13BToA, VolcanionCave_3F_Movement_ExitHoleSouth
+	jumpholep2 VolcanionCave_3F_Movement_Hole13BToA, VolcanionCave_3F_Movement_ExitHoleSouth, P2_MOVEMENT_EXIT_HOLE_SOUTH
 
 VolcanionCave_3F_Movement_Hole13AToB::
 	walk_fast_up
@@ -2514,10 +2635,10 @@ VolcanionCave_3F_Movement_Hole13BToA::
 	step_end
 
 VolcanionCave_3F_EventScript_Hole14A::
-	jumphole VolcanionCave_3F_Movement_Hole14AToB, VolcanionCave_3F_Movement_ExitHoleEast
+	jumpholep2 VolcanionCave_3F_Movement_Hole14AToB, VolcanionCave_3F_Movement_ExitHoleEast, P2_MOVEMENT_EXIT_HOLE_EAST
 
 VolcanionCave_3F_EventScript_Hole14B::
-	jumphole VolcanionCave_3F_Movement_Hole14BToA, VolcanionCave_3F_Movement_ExitHoleNorth
+	jumpholep2 VolcanionCave_3F_Movement_Hole14BToA, VolcanionCave_3F_Movement_ExitHoleNorth, P2_MOVEMENT_EXIT_HOLE_NORTH
 
 VolcanionCave_3F_Movement_Hole14AToB::
 	walk_fast_up
@@ -2583,14 +2704,66 @@ VolcanionCave_3F_Movement_ExitHoleWest::
 
 VolcanionCave_3F_EventScript_Diglett::
 	lock
-	applymovement LOCALID_3F_DIGLETT, Common_Movement_FacePlayer
-	waitmovement 0
+	special SpawnCameraObject
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_DiglettMultiplayer
 	callnative IsPlayerOne
 	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_DiglettMagma
 	goto VolcanionCave_3F_EventScript_DiglettAqua
 	end
 
+VolcanionCave_3F_EventScript_DiglettMultiplayer::
+	message gText_PleaseWaitNoCancel
+	waitmessage
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 15
+VolcanionCave_3F_EventScript_DiglettWaitForPlayer2::
+	delay 1
+	goto_if_ne VAR_P2_INTERACTION_STATE, 15, VolcanionCave_3F_EventScript_DiglettWaitForPlayer2
+	closemessage
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setvar VAR_SHARED_CUTSCENE_STATE, 1
+
+	@ Set current player in control of text
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP1ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP2ControlsText
+
+	@ Start cutscene for both players
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_DiglettMagma
+	goto VolcanionCave_3F_EventScript_DiglettAqua
+	end
+
+VolcanionCave_3F_EventScript_DiglettPlayer2::
+	lock
+	setvar VAR_P2_INTERACTION_STATE, 0
+	getplayerxy VAR_0x8002, VAR_0x8003
+
+	@ Move to other player position
+	special SpawnCameraObject
+	fadescreen FADE_TO_BLACK
+	setobjectxy LOCALID_CAMERA, 9, 21
+	fadescreen FADE_FROM_BLACK
+	callnative UpdateSaveBlockPosToCamera
+	special DrawWholeMapView
+	delay 10
+
+	@ Set other player in control of text
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP2ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP1ControlsText
+
+	@ Start cutscene for both players
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 15
+	setvar VAR_SHARED_CUTSCENE_STATE, 2
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_DiglettAqua
+	goto VolcanionCave_3F_EventScript_DiglettMagma
+	end
+
 VolcanionCave_3F_EventScript_DiglettMagma::
+	call_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_DiglettFacePlayer2
+	call_if_ne VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_DiglettFacePlayer
 	call VolcanionCave_3F_EventScript_DiglettCry
 	message VolcanionCave_3F_Text_AskDiggsHelpMagma
 	waitmessage
@@ -2609,10 +2782,17 @@ VolcanionCave_3F_EventScript_DiglettMagma::
 	message VolcanionCave_3F_Text_RipDiggsMagma
 	waitmessage
 	closemessage
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
+	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
 	end
 
 VolcanionCave_3F_EventScript_DiglettAqua::
+	call_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_DiglettFacePlayer2
+	call_if_ne VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_DiglettFacePlayer
 	call VolcanionCave_3F_EventScript_AgentDiggsCry
 	message VolcanionCave_3F_Text_AskDiggsHelpAqua
 	waitmessage
@@ -2631,6 +2811,33 @@ VolcanionCave_3F_EventScript_DiglettAqua::
 	message VolcanionCave_3F_Text_RipDiggsAqua
 	waitmessage
 	closemessage
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
+	setvar VAR_SHARED_CUTSCENE_STATE, 0
+	release
+	end
+
+VolcanionCave_3F_EventScript_DiglettFacePlayer::
+	applymovement LOCALID_3F_DIGLETT, Common_Movement_FacePlayer
+	return
+
+VolcanionCave_3F_EventScript_DiglettFacePlayer2::
+	applymovement LOCALID_3F_DIGLETT, Common_Movement_FacePlayer2
+	return
+
+VolcanionCave_3F_EventScript_Player2CutsceneEnd::
+	special RemoveCameraObject
+	setvar VAR_SHARED_CUTSCENE_STATE, 0
+	fadescreen FADE_TO_BLACK
+	special SpawnCameraObject
+	setobjectxy LOCALID_CAMERA, VAR_0x8002, VAR_0x8003
+	fadescreen FADE_FROM_BLACK
+	callnative UpdateSaveBlockPosToCamera
+	special RemoveCameraObject
+	special DrawWholeMapView
+	delay 10
 	release
 	end
 
@@ -2649,7 +2856,6 @@ VolcanionCave_3F_EventScript_AgentDiggsCry::
 	return
 
 VolcanionCave_3F_EventScript_DiglettUseDig::
-	special SpawnCameraObject
 	applymovement LOCALID_3F_DIGLETT, VolcanionCave_3F_Movement_DiglettDigDown
 	delay 10
 	playse SE_M_DIG
@@ -2691,6 +2897,7 @@ VolcanionCave_3F_EventScript_DiglettUseDig::
 	call VolcanionCave_3F_EventScript_SetHPBar
 	lock
 	fadedefaultbgm
+	special DrawWholeMapView
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveDownToDiglett
 	applymovement LOCALID_3F_DIGLETT, VolcanionCave_3F_Movement_DiglettDigBackUp
 	waitmovement 0
@@ -2712,69 +2919,69 @@ VolcanionCave_3F_EventScript_VolcanionUseSteamEruption::
 	delay 20
 	playse SE_M_HYDRO_PUMP
 	setmetatile 16, 22, METATILE_General_SteamEruption_EndFloor, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 22, METATILE_General_SteamEruption_EndFull, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 22, METATILE_General_SteamEruption_Connection, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_EndStairs, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 22, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_EndFull, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 22, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_Connection, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_EndFloor, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	applymovement LOCALID_3F_DIGLETT, VolcanionCave_3F_Movement_DiglettGetPushedBack
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_DiglettGetPushedBack
 	delay 2
 	setmetatile 16, 22, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_EndFull, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 22, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_Connection, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_EndFloor, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 100
 	setmetatile 16, 22, METATILE_General_SteamEruption_BottomHalf, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_EndTopHalf, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 22, METATILE_Cave_FloorSmooth, FALSE
 	setmetatile 16, 23, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_TopHalf, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 23, METATILE_General_SteamEruption_BottomHalfStairs, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_TopHalf, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 23, METATILE_Cave_Stairs, FALSE
 	setmetatile 16, 24, METATILE_General_SteamEruption_Main, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_TopHalf, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 24, METATILE_General_SteamEruption_BottomHalf, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_TopHalf, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 24, METATILE_Cave_FloorSmooth, FALSE
 	setmetatile 16, 25, METATILE_General_SteamEruption_TopHalf, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	delay 2
 	setmetatile 16, 25, METATILE_Cave_FloorSmooth, FALSE
-	special DrawWholeMapView
+	callnative DrawPartialMapView
 	closemessage
 	playse SE_SUPER_EFFECTIVE
 	applymovement LOCALID_3F_DIGLETT, VolcanionCave_3F_Movement_PlayerFlicker
@@ -2794,11 +3001,20 @@ VolcanionCave_3F_EventScript_VolcanionUseSteamEruption::
 
 VolcanionCave_3F_EventScript_CameraMoveToPlayerAfterSteamEruption::
 	playse SE_PIN
-	applymovement LOCALID_PLAYER, Common_Movement_ExclamationMark
+	call_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2ExclamationMark
+	call_if_ne VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_PlayerExclamationMark
 	delay 20
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveToPlayerAfterSteamEruption
 	waitmovement 0
 	special RemoveCameraObject
+	return
+
+VolcanionCave_3F_EventScript_PlayerExclamationMark::
+	applymovement LOCALID_PLAYER, Common_Movement_ExclamationMark
+	return
+
+VolcanionCave_3F_EventScript_Player2ExclamationMark::
+	applymovement LOCALID_PLAYER_2, Common_Movement_ExclamationMark
 	return
 
 VolcanionCave_3F_Movement_DiglettDigDown::
@@ -3039,8 +3255,11 @@ VolcanionCave_3F_EventScript_CramorantStillLookingForFood::
 	release
 	end
 
-VolcanionCave_3F_EventScript_CramorantEatPikachu::
+VolcanionCave_3F_EventScript_CramorantTrigger::
 	lock
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_CramorantMultiplayer
+VolcanionCave_3F_EventScript_CramorantEatPikachu::
 	setvar VAR_VOLCANION_CAVE_3F_PIKACHU_STATE, 100
 	special SpawnCameraObject
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveToCramorant
@@ -3133,7 +3352,53 @@ VolcanionCave_3F_EventScript_CramorantEatPikachu::
 	applymovement LOCALID_CAMERA, VolcanionCave_3F_Movement_CameraMoveBackUpFromCramorant
 	waitmovement 0
 	special RemoveCameraObject
+
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
+	setvar VAR_SHARED_CUTSCENE_STATE, 0
 	release
+	end
+
+VolcanionCave_3F_EventScript_CramorantMultiplayer::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CramorantPlayer2
+	message gText_PleaseWaitNoCancel
+	waitmessage
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 18
+VolcanionCave_3F_EventScript_CramorantWaitForPlayer2::
+	delay 1
+	goto_if_ne VAR_P2_INTERACTION_STATE, 18, VolcanionCave_3F_EventScript_CramorantWaitForPlayer2
+	closemessage
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setvar VAR_SHARED_CUTSCENE_STATE, 1
+
+	@ Start cutscene for both players
+	goto VolcanionCave_3F_EventScript_CramorantEatPikachu
+	end
+
+VolcanionCave_3F_EventScript_CramorantPlayer2::
+	lock
+	setvar VAR_P2_INTERACTION_STATE, 0
+	getplayerxy VAR_0x8002, VAR_0x8003
+
+	@ Move to other player position
+	special SpawnCameraObject
+	fadescreen FADE_TO_BLACK
+	setobjectxy LOCALID_CAMERA, 23, 18
+	fadescreen FADE_FROM_BLACK
+	callnative UpdateSaveBlockPosToCamera
+	special DrawWholeMapView
+	special RemoveCameraObject
+	delay 30
+
+	@ Start cutscene for both players
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 18
+	setvar VAR_SHARED_CUTSCENE_STATE, 2
+	goto VolcanionCave_3F_EventScript_CramorantEatPikachu
 	end
 
 VolcanionCave_3F_EventScript_CramorantCry::
@@ -3155,9 +3420,9 @@ VolcanionCave_3F_Movement_CramorantEatPikachu::
 	step_end
 
 VolcanionCave_3F_Movement_CramorantShake::
-	levitate
+	shake
 	walk_in_place_left
-	stop_levitate
+	stop_shake
 	step_end
 
 VolcanionCave_3F_Movement_CramorantLaunchPikachu::
@@ -3192,10 +3457,10 @@ VolcanionCave_3F_Movement_CameraFollowPikachuFly::
 	step_end
 
 VolcanionCave_3F_Movement_VolcanionShake::
-	levitate
+	shake
 	delay_16
 	delay_16
-	stop_levitate
+	stop_shake
 	step_end
 
 VolcanionCave_3F_Movement_CameraMoveBackToCramorant::
@@ -3271,6 +3536,7 @@ VolcanionCave_3F_EventScript_AskResetPikachu::
 
 VolcanionCave_3F_EventScript_ResetPikachu::
 	fadescreen FADE_TO_BLACK
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_3F_PIKACHU, 27, 5
 	setobjectxyperm LOCALID_3F_PIKACHU, 27, 5
 	setobjectxy LOCALID_3F_PIKACHU, 27, 5
 	turnobject LOCALID_3F_PIKACHU, DIR_SOUTH
@@ -3322,36 +3588,56 @@ VolcanionCave_3F_Text_PikachuMovedBack:
 	.string "You moved PIKACHU back\n"
 	.string "to it's original place!$"
 
+VolcanionCave_3F_EventScript_TeamRocketFacePlayer::
+	getplayerxy VAR_0x8008, VAR_0x8009
+	call_if_lt VAR_0x8009, 4, VolcanionCave_3F_EventScript_SetTeamRocketDirectionNorth
+	call_if_gt VAR_0x8009, 4, VolcanionCave_3F_EventScript_SetTeamRocketDirectionSouth
+	call_if_eq VAR_0x8009, 4, VolcanionCave_3F_EventScript_SetTeamRocketDirectionWest
+	turnobject LOCALID_3F_JESSIE, VAR_0x8007
+	turnobject LOCALID_3F_JAMES, VAR_0x8007
+	turnobject LOCALID_3F_MEOWTH, VAR_0x8007
+	return
+
+VolcanionCave_3F_EventScript_SetTeamRocketDirectionNorth::
+	setvar VAR_0x8007, DIR_NORTH
+	return
+
+VolcanionCave_3F_EventScript_SetTeamRocketDirectionSouth::
+	setvar VAR_0x8007, DIR_SOUTH
+	return
+
+VolcanionCave_3F_EventScript_SetTeamRocketDirectionWest::
+	setvar VAR_0x8007, DIR_WEST
+	return
+
 VolcanionCave_3F_EventScript_Jessie::
-	applymovement LOCALID_3F_JESSIE, Common_Movement_FacePlayer
-	applymovement LOCALID_3F_JAMES, Common_Movement_FacePlayer
-	applymovement LOCALID_3F_MEOWTH, Common_Movement_FacePlayer
+	call VolcanionCave_3F_EventScript_TeamRocketFacePlayer
 	msgbox VolcanionCave_3F_Text_JessieBattleIntro, MSGBOX_DEFAULT
 	goto VolcanionCave_3F_EventScript_BattleTeamRocket
 
 VolcanionCave_3F_EventScript_James::
-	applymovement LOCALID_3F_JESSIE, Common_Movement_FacePlayer
-	applymovement LOCALID_3F_JAMES, Common_Movement_FacePlayer
-	applymovement LOCALID_3F_MEOWTH, Common_Movement_FacePlayer
+	call VolcanionCave_3F_EventScript_TeamRocketFacePlayer
 	msgbox VolcanionCave_3F_Text_JamesBattleIntro, MSGBOX_DEFAULT
 	goto VolcanionCave_3F_EventScript_BattleTeamRocket
 
 VolcanionCave_3F_EventScript_Meowth::
-	applymovement LOCALID_3F_JESSIE, Common_Movement_FacePlayer
-	applymovement LOCALID_3F_JAMES, Common_Movement_FacePlayer
-	applymovement LOCALID_3F_MEOWTH, Common_Movement_FacePlayer
+	call VolcanionCave_3F_EventScript_TeamRocketFacePlayer
 	msgbox VolcanionCave_3F_Text_MeowthBattleIntro, MSGBOX_DEFAULT
 	goto VolcanionCave_3F_EventScript_BattleTeamRocket
 
-VolcanionCave_3F_EventScript_TeamRocketMotto::
+VolcanionCave_3F_EventScript_TeamRocketTrigger::
 	lock
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_TeamRocketMultiplayer
+	setvar LOCALID_CUTSCENE_PLAYER LOCALID_PLAYER
+VolcanionCave_3F_EventScript_TeamRocketMotto::
 	setvar VAR_VOLCANION_CAVE_3F_TEAM_ROCKET_STATE, 1
 	setflag FLAG_SPAWN_VOLCANION_CAVE_3F_TEAM_ROCKET
 	playbgm MUS_ENCOUNTER_SUSPICIOUS, FALSE
 	message VolcanionCave_3F_Text_RocketMottoStart
 	delay 30
 	playse SE_M_DIZZY_PUNCH
-	applymovement LOCALID_PLAYER, Common_Movement_QuestionMark
+	applymovement LOCALID_CUTSCENE_PLAYER, Common_Movement_QuestionMark
 	waitmessage
 	playse SE_FALL
 	addobject LOCALID_3F_JESSIE
@@ -3360,7 +3646,7 @@ VolcanionCave_3F_EventScript_TeamRocketMotto::
 	applymovement LOCALID_3F_JESSIE, VolcanionCave_3F_Movement_TeamRocketFallDown
 	delay 30
 	playse SE_PIN
-	applymovement LOCALID_PLAYER, Common_Movement_ExclamationMark
+	applymovement LOCALID_CUTSCENE_PLAYER, Common_Movement_ExclamationMark
 	waitmovement 0
 	playse SE_M_STRENGTH
 	message VolcanionCave_3F_Text_RocketMottoJessieEnter
@@ -3387,7 +3673,14 @@ VolcanionCave_3F_EventScript_TeamRocketMotto::
 	message VolcanionCave_3F_Text_RocketMottoRest
 	waitmessage
 	closemessage
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	goto_if_eq VAR_SHARED_CUTSCENE_STATE, 2, VolcanionCave_3F_EventScript_Player2CutsceneEnd
+	setvar VAR_SHARED_CUTSCENE_STATE, 0
 VolcanionCave_3F_EventScript_BattleTeamRocket::
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_DoLinkMultiTrainer
 	trainerbattle_no_intro TRAINER_TEAM_ROCKET_DUO_VC_3F, VolcanionCave_3F_Text_RocketDefeat
 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, VolcanionCave_3F_EventScript_DefeatedTeamRocket
 	message VolcanionCave_3F_Text_ThatsRight
@@ -3396,7 +3689,57 @@ VolcanionCave_3F_EventScript_BattleTeamRocket::
 	release
 	end
 
+VolcanionCave_3F_EventScript_TeamRocketMultiplayer::
+	message gText_PleaseWaitNoCancel
+	waitmessage
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 17
+VolcanionCave_3F_EventScript_TeamRocketWaitForPlayer2::
+	delay 1
+	goto_if_ne VAR_P2_INTERACTION_STATE, 17, VolcanionCave_3F_EventScript_TeamRocketWaitForPlayer2
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setvar VAR_SHARED_CUTSCENE_STATE, 1
+
+	@ Set current player in control of text
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP1ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP2ControlsText
+	setvar LOCALID_CUTSCENE_PLAYER LOCALID_PLAYER
+
+	@ Start cutscene for both players
+	goto VolcanionCave_3F_EventScript_TeamRocketMotto
+	end
+
+VolcanionCave_3F_EventScript_TeamRocketPlayer2::
+	lock
+	setvar VAR_P2_INTERACTION_STATE, 0
+	getplayerxy VAR_0x8002, VAR_0x8003
+
+	@ Move to other player position
+	special SpawnCameraObject
+	fadescreen FADE_TO_BLACK
+	getobjectcurrentxy LOCALID_PLAYER_2, CURRENT_POSITION, VAR_0x8004, VAR_0x8005
+	setobjectxy LOCALID_CAMERA, VAR_0x8004, VAR_0x8005
+	fadescreen FADE_FROM_BLACK
+	callnative UpdateSaveBlockPosToCamera
+	special DrawWholeMapView
+	special RemoveCameraObject
+	delay 10
+
+	@ Set other player in control of text
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP2ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP1ControlsText
+	setvar LOCALID_CUTSCENE_PLAYER LOCALID_PLAYER_2
+
+	@ Start cutscene for both players
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 17
+	setvar VAR_SHARED_CUTSCENE_STATE, 2
+	goto VolcanionCave_3F_EventScript_TeamRocketMotto
+	end
+
 VolcanionCave_3F_EventScript_DefeatedTeamRocket::
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 7
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
 	delay 20
 	playse SE_M_EXPLOSION
 	setvar VAR_0x8004, 0  @ Vertical pan
@@ -3427,6 +3770,9 @@ VolcanionCave_3F_EventScript_DefeatedTeamRocket::
 	msgbox VolcanionCave_3F_Text_PikachuFainted
 	clearflag FLAG_SPAWN_VOLCANION_CAVE_3F_TEAM_ROCKET
 	setflag FLAG_TEAM_ROCKET_KNOCKED_OUT_PIKACHU
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
 
@@ -3647,6 +3993,22 @@ VolcanionCave_3F_EventScript_Credits::
 	message VolcanionCave_3F_Text_Epilogue
 	waitmessage
 	closemessage
+	callnative IsMultiplayer
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CreditsSequence
+VolcanionCave_3F_EventScript_CreditsDisconnect::
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 8
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	delay 10
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
+	callnative SetWarpCurrentPosition
+	setflag FLAG_DONT_FADE_IN_MAP
+	special ReturnFromLinkRoom
+	end
+
+VolcanionCave_3F_EventScript_MultiplayerStartCredits::
+	playbgm MUS_ENCOUNTER_AQUA, FALSE
+VolcanionCave_3F_EventScript_CreditsSequence::
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 9
 	setflag FLAG_DO_CREDITS_TITLE
 	creditsmessage Credits_TagTeamTrials, Credits_Credits
 	clearflag FLAG_DO_CREDITS_TITLE
@@ -4021,6 +4383,8 @@ VolcanionCave_3F_EventScript_UseDig::
 	waitmoncry
 	waitmessage
 	playse SE_M_DIG
+	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
+	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_ResetMap
 	warp MAP_VOLCANION_CAVE_3F, 16, 35
 	waitstate
 	end
