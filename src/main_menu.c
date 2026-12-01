@@ -313,6 +313,8 @@ static const u8 gText_MainMenuNewMultiplayerGame[] = _("NEW MULTIPLAYER GAME (EX
 static const u8 gText_MainMenuPlayer1[] = _("PLAYER 1 ({COLOR BLUE}TEAM AQUA{COLOR DARK_GRAY})");
 static const u8 gText_MainMenuPlayer2[] = _("PLAYER 2 ({COLOR RED}TEAM MAGMA{COLOR DARK_GRAY})");
 static const u8 gText_MainMenuContinue[] = _("CONTINUE");
+static const u8 gText_MainMenuContinueSingleplayer[] = _("CONTINUE (SINGLEPLAYER)");
+static const u8 gText_MainMenuContinueMultiplayer[] = _("CONTINUE (MULTIPLAYER)");
 static const u8 gText_MainMenuOption[] = _("OPTION");
 static const u8 gText_MainMenuMysteryGift[] = _("MYSTERY GIFT");
 static const u8 gText_MainMenuMysteryGift2[] = _("MYSTERY GIFT");
@@ -904,7 +906,7 @@ static void Task_DisplayMainMenu(u8 taskId)
             FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
             FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
             FillWindowPixelBuffer(5, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
+            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, IS_MULTIPLAYER ? gText_MainMenuContinueMultiplayer : gText_MainMenuContinueSingleplayer);
             AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewSingleplayerGame);
             AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewMultiplayerGame);
             AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
