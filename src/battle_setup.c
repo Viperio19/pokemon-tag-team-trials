@@ -355,6 +355,12 @@ void BattleSetup_StartMultiBattle(void)
         gBattleTypeFlags = BATTLE_TYPE_DOUBLE | BATTLE_TYPE_PLAYER_2_PARTNER | BATTLE_TYPE_WILD_BOSS;
         gMain.savedCallback = CB2_EndScriptedWildBattle;
     }
+    else if (gSpecialVar_0x8005 & MULTI_BATTLE_PLAYERS_VS_TRAINER) // Player + Player 2 against trainer
+    {
+        TRAINER_BATTLE_PARAM.opponentB = 0xFFFF;
+        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE | BATTLE_TYPE_PLAYER_2_PARTNER;
+        gMain.savedCallback = CB2_EndTrainerBattle;
+    }
     else if (gSpecialVar_0x8005 & MULTI_BATTLE_2_VS_WILD) // Player + AI against wild mon
     {
         gBattleTypeFlags = BATTLE_TYPE_DOUBLE | BATTLE_TYPE_MULTI | BATTLE_TYPE_INGAME_PARTNER;

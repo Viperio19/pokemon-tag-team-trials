@@ -496,7 +496,7 @@ void CB2_InitBattle(void)
         {
             CB2_InitBattleInternal();
         }
-        else if (!(gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER))
+        else if (!(gBattleTypeFlags & BATTLE_TYPE_INGAME_OR_PLAYER_2_PARTNER))
         {
             DebugPrintf("SetMainCallback2(CB2_PreInitMultiBattle);");
             HandleLinkBattleSetup();

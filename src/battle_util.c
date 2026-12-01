@@ -1809,12 +1809,13 @@ bool32 HasNoMonsToSwitch(enum BattlerId battler, u8 partyIdBattlerOn1, u8 partyI
     u32 i, playerId, flankId;
     s32 lastId = GetAILastPartyIndex(battler); // + 1
     struct Pokemon *party = GetBattlerParty(battler);
+    bool32 isPlayerSide = IsOnPlayerSide(battler);
 
+    if (gBattleTypeFlags & BATTLE_TYPE_PLAYER_2_PARTNER && !isPlayerSide)
+        return TRUE;
 
     if (!IsDoubleBattle())
         return FALSE;
-
-    bool32 isPlayerSide = IsOnPlayerSide(battler);
 
     if (BATTLE_TWO_VS_ONE_OPPONENT && !isPlayerSide)
     {

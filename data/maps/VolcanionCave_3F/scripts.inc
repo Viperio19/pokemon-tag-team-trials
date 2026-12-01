@@ -3681,13 +3681,30 @@ VolcanionCave_3F_EventScript_TeamRocketMotto::
 VolcanionCave_3F_EventScript_BattleTeamRocket::
 	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
 	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_DoLinkMultiTrainer
-	trainerbattle_no_intro TRAINER_TEAM_ROCKET_DUO_VC_3F, VolcanionCave_3F_Text_RocketDefeat
+	goto_if_unset FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, VolcanionCave_3F_EventScript_GetReadyForTeamRocketMultiBattle
+	clearflag FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER
+	multi_fixed_players_vs_trainers TRAINER_TEAM_ROCKET_DUO_VC_3F, VolcanionCave_3F_Text_RocketDefeat, PARTNER_PLAYER_2
 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, VolcanionCave_3F_EventScript_DefeatedTeamRocket
 	message VolcanionCave_3F_Text_ThatsRight
 	waitmessage
 	closemessage
 	release
 	end
+
+VolcanionCave_3F_EventScript_GetReadyForTeamRocketMultiBattle::
+	closemessage
+	delay 10
+	message VolcanionCave_3F_Text_PlayerIsReadyToBattle
+	waitmessage
+	closemessage
+	setflag FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER
+	callnative SwitchCharacters
+	waitstate
+	release
+	end
+	
+VolcanionCave_3F_Text_PlayerIsReadyToBattle::
+	.string "{PLAYER} is ready to battle!\p$"
 
 VolcanionCave_3F_EventScript_TeamRocketMultiplayer::
 	message gText_PleaseWaitNoCancel
