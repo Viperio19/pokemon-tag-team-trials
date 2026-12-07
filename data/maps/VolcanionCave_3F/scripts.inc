@@ -4135,41 +4135,82 @@ VolcanionCave_3F_EventScript_Credits12::
 	creditsmessage Credits_SpecialThanks, Credits_Pret, Credits_Expansion, Credits_AquaHideout
 	fadescreen FADE_TO_BLACK
 	creditsmessage Credits_LegendOfDragoon, Credits_Sony
-	warpcontinuescript MAP_VOLCANION_CAVE_3F, 57, 27, VolcanionCave_3F_EventScript_Credits13
+	warpcontinuescript MAP_VOLCANION_CAVE_3F, 57, 27, VolcanionCave_3F_EventScript_CreditsThanksForPlaying
 
-VolcanionCave_3F_EventScript_Credits13::
+VolcanionCave_3F_EventScript_CreditsThanksForPlaying::
 	hideplayer
 	fadescreen FADE_FROM_BLACK
 	delay 50
 	callnative BufferStardustCount
-	goto_if_ge VAR_0x800A, 50, VolcanionCave_3F_EventScript_ThanksForPlayingStardust50
-	goto_if_ge VAR_0x800A, 40, VolcanionCave_3F_EventScript_ThanksForPlayingStardust40
-	goto_if_ge VAR_0x800A, 25, VolcanionCave_3F_EventScript_ThanksForPlayingStardust25
-	goto_if_ge VAR_0x800A, 10, VolcanionCave_3F_EventScript_ThanksForPlayingStardust10
-	goto VolcanionCave_3F_EventScript_ThanksForPlayingStardust0
+	callnative IsMultiplayer
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_ThanksForPlayingMultiplayer
+	goto_if_ge VAR_0x800A, 50, VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust50
+	goto_if_ge VAR_0x800A, 40, VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust40
+	goto_if_ge VAR_0x800A, 25, VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust25
+	goto_if_ge VAR_0x800A, 10, VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust10
+	goto VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust0
 
-VolcanionCave_3F_EventScript_ThanksForPlayingStardust0::
-	msgbox Credits_ThanksForPlayingStardust0
+VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust0::
+	msgbox Credits_ThanksForPlayingWordStardust0
 	release
 	end
 
-VolcanionCave_3F_EventScript_ThanksForPlayingStardust10::
-	msgbox Credits_ThanksForPlayingStardust10
+VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust10::
+	msgbox Credits_ThanksForPlayingWordStardust10
 	release
 	end
 
-VolcanionCave_3F_EventScript_ThanksForPlayingStardust25::
-	msgbox Credits_ThanksForPlayingStardust25
+VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust25::
+	msgbox Credits_ThanksForPlayingWordStardust25
 	release
 	end
 
-VolcanionCave_3F_EventScript_ThanksForPlayingStardust40::
-	msgbox Credits_ThanksForPlayingStardust40
+VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust40::
+	msgbox Credits_ThanksForPlayingWordStardust40
 	release
 	end
 
-VolcanionCave_3F_EventScript_ThanksForPlayingStardust50::
-	msgbox Credits_ThanksForPlayingStardust50
+VolcanionCave_3F_EventScript_ThanksForPlayingWordStardust50::
+	msgbox Credits_ThanksForPlayingWordStardust50
+	release
+	end
+
+VolcanionCave_3F_EventScript_ThanksForPlayingMultiplayer::
+	callnative IsPlayerOne
+	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_3F_EventScript_ThanksForPlayingViperio
+	goto_if_ge VAR_0x800A, 50, VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust50
+	goto_if_ge VAR_0x800A, 40, VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust40
+	goto_if_ge VAR_0x800A, 25, VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust25
+	goto_if_ge VAR_0x800A, 10, VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust10
+	goto VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust0
+
+VolcanionCave_3F_EventScript_ThanksForPlayingViperio::
+	msgbox Credits_ThanksForPlayingViperio
+	release
+	end
+
+VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust0::
+	msgbox Credits_ThanksForPlayingKeeperStardust0
+	release
+	end
+
+VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust10::
+	msgbox Credits_ThanksForPlayingKeeperStardust10
+	release
+	end
+
+VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust25::
+	msgbox Credits_ThanksForPlayingKeeperStardust25
+	release
+	end
+
+VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust40::
+	msgbox Credits_ThanksForPlayingKeeperStardust40
+	release
+	end
+
+VolcanionCave_3F_EventScript_ThanksForPlayingKeeperStardust50::
+	msgbox Credits_ThanksForPlayingKeeperStardust50
 	release
 	end
 
@@ -4296,7 +4337,7 @@ Credits_LegendOfDragoon::
 Credits_Sony::
 	.string "Sony Computer Entertainment$"
 
-Credits_ThanksForPlayingStardust0::
+Credits_ThanksForPlayingWordStardust0::
 	.string "{SPEAKER NAME_WORD COLOR_JESSIE}Thanks for playing!\p"
 	.string "Fun fact!\p"
 	.string "There are 50 pieces of STARDUST\n"
@@ -4315,7 +4356,7 @@ Credits_ThanksForPlayingStardust0::
 	.string "And of course, stay alive.\n"
 	.string "{PAUSE 80} - Viperio (2004-2027)$"
 
-Credits_ThanksForPlayingStardust10::
+Credits_ThanksForPlayingWordStardust10::
 	.string "{SPEAKER NAME_WORD COLOR_JESSIE}Thanks for playing!\p"
 	.string "Fun fact!\p"
 	.string "There are 50 pieces of STARDUST\n"
@@ -4334,7 +4375,7 @@ Credits_ThanksForPlayingStardust10::
 	.string "And of course, stay alive.\n"
 	.string "{PAUSE 80} - Viperio (2004-2027)$"
 
-Credits_ThanksForPlayingStardust25::
+Credits_ThanksForPlayingWordStardust25::
 	.string "{SPEAKER NAME_WORD COLOR_JESSIE}Thanks for playing!\p"
 	.string "Fun fact!\p"
 	.string "There are 50 pieces of STARDUST\n"
@@ -4354,7 +4395,7 @@ Credits_ThanksForPlayingStardust25::
 	.string "And of course, stay alive.\n"
 	.string "{PAUSE 80} - Viperio (2004-2027)$"
 
-Credits_ThanksForPlayingStardust40::
+Credits_ThanksForPlayingWordStardust40::
 	.string "{SPEAKER NAME_WORD COLOR_JESSIE}Thanks for playing!\p"
 	.string "Fun fact!\p"
 	.string "There are 50 pieces of STARDUST\n"
@@ -4372,7 +4413,7 @@ Credits_ThanksForPlayingStardust40::
 	.string "And of course, stay alive.\n"
 	.string "{PAUSE 80} - Viperio (2004-2027)$"
 
-Credits_ThanksForPlayingStardust50::
+Credits_ThanksForPlayingWordStardust50::
 	.string "{SPEAKER NAME_WORD COLOR_JESSIE}Thanks for playing!\p"
 	.string "Fun fact!\p"
 	.string "There are 50 pieces of STARDUST\n"
@@ -4387,6 +4428,157 @@ Credits_ThanksForPlayingStardust50::
 	.string "Enjoy the VOLCANION room!\p"
 	.string "And of course, stay alive.\n"
 	.string "{PAUSE 80} - Viperio (2004-2027)$"
+
+Credits_ThanksForPlayingViperio::
+	.string "{SPEAKER NAME_VIPERIO COLOR_ZINNIA}Thanks for playing MULTIPLAYER MODE!\p"
+	.string "I hope you didn't desync too often!\p"
+	.string "Fun fact, there are 50 pieces of\n"
+	.string "STARDUST hidden throughout the game.\p"
+	.string "You've found… {STR_VAR_1} of them!\p"
+	.string "That's probably roughly the same as\n"
+	.string "the amount of times you desynced!\p"
+	.string "That's all for POKéMON TAG TEAM TRIALS!\p"
+	.string "Make sure to check out the other\n"
+	.string "super cool TARC 3 entries!\p"
+	.string "(by now we know they are super cool\n"
+	.string "since im writing this 3 months later)\p"
+	.string "Enjoy the VOLCANION room!\p"
+	.string "And of course, stay alive.\n"
+	.string "{PAUSE 40} - Viperio (2004-???)$"
+
+Credits_ThanksForPlayingKeeperStardust0::
+	.string "{SPEAKER NAME_KEEPER COLOR_KEEPER}Howdy!\p"
+	.string "Thanks for playing the MULTIPLAYER\n"
+	.string "MODE of POKéMON TAG TEAM TRIALS!\p"
+	.string "Hope you enjoyed the puzzles,\n"
+	.string "that was all me!!\p"
+	.string "…Unless you hated them.\n"
+	.string "Then it was probably Viperio.\l"
+	.string "Yeah that makes sense.\p"
+	.string "Fun fact:\p"
+	.string "There's 50 pieces of STARDUST to\n"
+	.string "collect, hidden throughout the game.\p"
+	.string "You found a grand total of… {PAUSE 40}{STR_VAR_1},{PAUSE 40}\n"
+	.string "which quite frankly is not very\l"
+	.string "impressive.\p"
+	.string "Thanks again for playing\n"
+	.string "POKéMON TAG TEAM TRIALS,\l"
+	.string "we hope you enjoyed it!\p"
+	.string "Be sure to check out the other TARC 3\n"
+	.string "entries, they're also pretty neat\l"
+	.string "I suppose.\p"
+	.string "In the meantime though, check out\n"
+	.string "the backrooms!\p"
+	.string "I mean, VOLCANION room!\p"
+	.string "'Til next time -- see ya!$"
+
+Credits_ThanksForPlayingKeeperStardust10::
+	.string "{SPEAKER NAME_KEEPER COLOR_KEEPER}Howdy!\p"
+	.string "Thanks for playing the MULTIPLAYER\n"
+	.string "MODE of POKéMON TAG TEAM TRIALS!\p"
+	.string "Hope you enjoyed the puzzles,\n"
+	.string "that was all me!!\p"
+	.string "…Unless you hated them.\n"
+	.string "Then it was probably Viperio.\l"
+	.string "Yeah that makes sense.\p"
+	.string "Fun fact:\p"
+	.string "There's 50 pieces of STARDUST to\n"
+	.string "collect, hidden throughout the game.\p"
+	.string "You found a grand total of… {PAUSE 40}{STR_VAR_1},{PAUSE 40}\n"
+	.string "and like that's cool and all,\l"
+	.string "but have you tried looking for them?\p"
+	.string "Thanks again for playing\n"
+	.string "POKéMON TAG TEAM TRIALS,\l"
+	.string "we hope you enjoyed it!\p"
+	.string "Be sure to check out the other TARC 3\n"
+	.string "entries, they're also pretty neat\l"
+	.string "I suppose.\p"
+	.string "In the meantime though, check out\n"
+	.string "the backrooms!\p"
+	.string "I mean, VOLCANION room!\p"
+	.string "'Til next time -- see ya!$"
+
+Credits_ThanksForPlayingKeeperStardust25::
+	.string "{SPEAKER NAME_KEEPER COLOR_KEEPER}Howdy!\p"
+	.string "Thanks for playing the MULTIPLAYER\n"
+	.string "MODE of POKéMON TAG TEAM TRIALS!\p"
+	.string "Hope you enjoyed the puzzles,\n"
+	.string "that was all me!!\p"
+	.string "…Unless you hated them.\n"
+	.string "Then it was probably Viperio.\l"
+	.string "Yeah that makes sense.\p"
+	.string "Fun fact:\p"
+	.string "There's 50 pieces of STARDUST to\n"
+	.string "collect, hidden throughout the game.\p"
+	.string "You found a grand total of… {PAUSE 40}{STR_VAR_1},{PAUSE 40}\n"
+	.string "which definitely won’t make\l"
+	.string "your parents proud.\p"
+	.string "Thanks again for playing\n"
+	.string "POKéMON TAG TEAM TRIALS,\l"
+	.string "we hope you enjoyed it!\p"
+	.string "Be sure to check out the other TARC 3\n"
+	.string "entries, they're also pretty neat\l"
+	.string "I suppose.\p"
+	.string "In the meantime though, check out\n"
+	.string "the backrooms!\p"
+	.string "I mean, VOLCANION room!\p"
+	.string "'Til next time -- see ya!$"
+
+Credits_ThanksForPlayingKeeperStardust40::
+	.string "{SPEAKER NAME_KEEPER COLOR_KEEPER}Howdy!\p"
+	.string "Thanks for playing the MULTIPLAYER\n"
+	.string "MODE of POKéMON TAG TEAM TRIALS!\p"
+	.string "Hope you enjoyed the puzzles,\n"
+	.string "that was all me!!\p"
+	.string "…Unless you hated them.\n"
+	.string "Then it was probably Viperio.\l"
+	.string "Yeah that makes sense.\p"
+	.string "Fun fact:\p"
+	.string "There's 50 pieces of STARDUST to\n"
+	.string "collect, hidden throughout the game.\p"
+	.string "You found a grand total of… {PAUSE 40}{STR_VAR_1},{PAUSE 40}\n"
+	.string "and that means you put in\l"
+	.string "your best effort!\p"
+	.string "…And it still wasn't enough.\p"
+	.string "Thanks again for playing\n"
+	.string "POKéMON TAG TEAM TRIALS,\l"
+	.string "we hope you enjoyed it!\p"
+	.string "Be sure to check out the other TARC 3\n"
+	.string "entries, they're also pretty neat\l"
+	.string "I suppose.\p"
+	.string "In the meantime though, check out\n"
+	.string "the backrooms!\p"
+	.string "I mean, VOLCANION room!\p"
+	.string "'Til next time -- see ya!$"
+
+Credits_ThanksForPlayingKeeperStardust50::
+	.string "{SPEAKER NAME_KEEPER COLOR_KEEPER}Howdy!\p"
+	.string "Thanks for playing the MULTIPLAYER\n"
+	.string "MODE of POKéMON TAG TEAM TRIALS!\p"
+	.string "Hope you enjoyed the puzzles,\n"
+	.string "that was all me!!\p"
+	.string "…Unless you hated them.\n"
+	.string "Then it was probably Viperio.\l"
+	.string "Yeah that makes sense.\p"
+	.string "Fun fact:\p"
+	.string "There's 50 pieces of STARDUST to\n"
+	.string "collect, hidden throughout the game.\p"
+	.string "You found a grand total of… {PAUSE 40}{STR_VAR_1},{PAUSE 40}\n"
+	.string "which tells me that you really had\l"
+	.string "nothing better to do with your time\l"
+	.string "and for that I pity you personally.\p"
+	.string "{SPEAKER NAME_VIPERIO COLOR_ZINNIA}… … …\p"
+	.string "https://youtu.be/noLlz4tPijg\p"
+	.string "{SPEAKER NAME_KEEPER COLOR_KEEPER}Thanks again for playing\n"
+	.string "POKéMON TAG TEAM TRIALS,\l"
+	.string "we hope you enjoyed it!\p"
+	.string "Be sure to check out the other TARC 3\n"
+	.string "entries, they're also pretty neat\l"
+	.string "I suppose.\p"
+	.string "In the meantime though, check out\n"
+	.string "the backrooms!\p"
+	.string "I mean, VOLCANION room!\p"
+	.string "'Til next time -- see ya!$"
 
 EventScript_VolcanionCave_3F_Dig::
 	message VolcanionCave_3F_Text_AskDig
