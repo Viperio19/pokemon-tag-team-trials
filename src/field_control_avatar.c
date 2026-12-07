@@ -393,6 +393,12 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     GetPlayerPosition(&position);
     metatileBehavior = MapGridGetMetatileBehaviorAt(position.x, position.y);
 
+    if (CheckForTrainersWantingBattle() == TRUE)
+        return TRUE;
+
+    if (TryRunOnFrameMapScript() == TRUE)
+        return TRUE;
+
     if (IS_MULTIPLAYER && !IsTagTeamTrialsLinkActive())
     {
         if (input->pressedStartButton)
@@ -405,12 +411,6 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
 
         return FALSE;
     }
-
-    if (CheckForTrainersWantingBattle() == TRUE)
-        return TRUE;
-
-    if (TryRunOnFrameMapScript() == TRUE)
-        return TRUE;
 
     if (input->pressedBButton && TrySetupDiveEmergeScript() == TRUE)
         return TRUE;
