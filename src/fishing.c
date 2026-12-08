@@ -457,7 +457,7 @@ static bool32 Fishing_StartEncounter(struct Task *task)
     if (task->tFrameCounter != 0)
     {
         DestroyTask(FindTaskIdByFunc(Task_Fishing));
-        if (IsTagTeamTrialsLinkActive())
+        if (IsTagTeamTrialsLinkActive() || !gSaveBlock2Ptr->optionsAutosave)
         {
             FishingWildEncounter(0);
         }

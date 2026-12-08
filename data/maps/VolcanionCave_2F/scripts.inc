@@ -109,6 +109,8 @@ VolcanionCave_2F_EventScript_Intro::
 	closemessage
 	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_IntroEnd
+	callnative IsAutosaveEnabled
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_IntroEnd
 	delay 10
 	forcesave
 	closemessage
@@ -1177,6 +1179,8 @@ VolcanionCave_2F_EventScript_Corsola::
 	closemessage
 	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_BattleCorsola
+	callnative IsAutosaveEnabled
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_BattleCorsola
 	delay 10
 	forcesave
 	closemessage

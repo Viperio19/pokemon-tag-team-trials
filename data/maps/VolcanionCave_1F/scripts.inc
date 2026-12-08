@@ -571,6 +571,8 @@ VolcanionCave_1F_EventScript_Tirtouga::
 	closemessage
 	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_1F_EventScript_BattleTirtouga
+	callnative IsAutosaveEnabled
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_1F_EventScript_BattleTirtouga
 	delay 10
 	forcesave
 	closemessage
@@ -594,6 +596,8 @@ VolcanionCave_1F_EventScript_Cubone::
 	closemessage
 	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
 	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_1F_EventScript_BattleCubone
+	callnative IsAutosaveEnabled
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_1F_EventScript_BattleCubone
 	delay 10
 	forcesave
 	closemessage

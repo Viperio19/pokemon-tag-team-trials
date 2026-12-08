@@ -379,6 +379,11 @@ void IsMultiplayer(void)
     gSpecialVar_Result = IS_MULTIPLAYER;
 }
 
+void IsAutosaveEnabled(void)
+{
+    gSpecialVar_Result = gSaveBlock2Ptr->optionsAutosave;
+}
+
 int ProcessPlayerFieldInput(struct FieldInput *input)
 {
     struct MapPosition position;

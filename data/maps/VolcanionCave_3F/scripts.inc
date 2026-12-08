@@ -226,6 +226,8 @@ VolcanionCave_3F_EventScript_IntroPostBattle::
 	call_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_CameraMoveRight
 	waitmovement 0
 	special RemoveCameraObject
+	callnative IsAutosaveEnabled
+	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_3F_EventScript_IntroEnd
 	forcesave
 	closemessage
 VolcanionCave_3F_EventScript_IntroEnd::
