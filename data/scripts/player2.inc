@@ -790,6 +790,7 @@ Player2_EventScript_WaitForWarp::
 	setflag FlAG_SHOW_PLAYER_2
 	@ Warp to current position
 	goto_if_set FLAG_RESET_ROOM, Player2_EventScript_WarpResetRoom
+	setflag FLAG_RESET_ROOM @ Still set the flag for resetting temp variables upon warping
 	@ Warp to 2F
 	goto_if_eq VAR_VOLCANION_CAVE_2F_STATE, 0, Player2_EventScript_Warp2F
 	@ Warp to 3F

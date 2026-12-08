@@ -751,6 +751,8 @@ VolcanionCave_2F_Text_ToxapexSad::
 
 VolcanionCave_2F_EventScript_OldRod::
 	lock
+	applymovement VAR_LAST_TALKED, Common_Movement_StopLevitate, P2_MOVEMENT_STOP_LEVITATE
+	waitmovement 0
 	enqueueplayer2command P2_CMD_REMOVE_OBJECT, VAR_LAST_TALKED
 	removeobject VAR_LAST_TALKED
 	giveitem ITEM_OLD_ROD
@@ -1143,10 +1145,7 @@ VolcanionCave_2F_Movement_BoulderSlideDown::
 	step_end
 
 VolcanionCave_2F_EventScript_TryUpdateCorsolaPos::
-	callnative IsMultiplayer
-	goto_if_eq VAR_RESULT, FALSE, VolcanionCave_2F_EventScript_UpdateCorsolaPos
-	callnative IsPlayerOne
-	goto_if_eq VAR_RESULT, TRUE, VolcanionCave_2F_EventScript_UpdateCorsolaPos
+	setobjectxyperm LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
 	return
 
 VolcanionCave_2F_EventScript_UpdateCorsolaPos::
@@ -1169,6 +1168,7 @@ VolcanionCave_2F_EventScript_Corsola::
 	getobjectfacingdirection LOCALID_2F_CORSOLA, VAR_0x800B
 	goto_if_ne VAR_0x800A, VAR_0x800B, VolcanionCave_2F_EventScript_CorsolaFlee
 	applymovement LOCALID_2F_CORSOLA, Common_Movement_ExclamationMark, P2_MOVEMENT_EXCLAMATION_MARK
+	applymovement LOCALID_2F_CORSOLA, Common_Movement_FacePlayer, P2_MOVEMENT_FACE_PLAYER_2
 	faceplayer LOCALID_2F_CORSOLA
 	waitmovement 0
 	playmoncry SPECIES_CORSOLA, CRY_MODE_ENCOUNTER
@@ -1297,11 +1297,11 @@ VolcanionCave_2F_EventScript_CorsolaFleeRight4::
 
 VolcanionCave_2F_EventScript_CorsolaFleeEnd::
 	waitmovement 0
-	getobjectcurrentxy LOCALID_2F_CORSOLA, CURRENT_POSITION, VAR_0x8008, VAR_0x8009
-	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_CORSOLA, VAR_0x8008, VAR_0x8009
-	setobjectxyperm LOCALID_2F_CORSOLA, VAR_0x8008, VAR_0x8009
-	copyvar VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_0x8008
-	copyvar VAR_VOLCANION_CAVE_2F_CORSOLA_Y, VAR_0x8009
+	getobjectcurrentxy LOCALID_2F_CORSOLA, CURRENT_POSITION, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
+	enqueueplayer2command P2_CMD_MOVE_OBJECT, LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
+	setobjectxyperm LOCALID_2F_CORSOLA, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_X, VAR_VOLCANION_CAVE_2F_CORSOLA_X
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_VOLCANION_CAVE_2F_CORSOLA_Y, VAR_VOLCANION_CAVE_2F_CORSOLA_Y
 	release
 	end
 

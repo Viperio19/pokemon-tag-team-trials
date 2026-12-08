@@ -34,7 +34,6 @@ enum Player2Command
     P2_CMD_ADD_OBJECT,
     P2_CMD_TURN_OBJECT,
     P2_CMD_APPLY_MOVEMENT,
-    P2_CMD_SYNC_POSITION,
     // instant commands
     P2_CMD_INSTANT_COMMANDS_START,
     P2_CMD_CONTROL_FLAG = P2_CMD_INSTANT_COMMANDS_START,
@@ -56,6 +55,7 @@ enum Player2Command
     P2_CMD_PLAY_BGM,
     P2_CMD_FADE_DEFAULT_BGM,
     P2_CMD_SHAKE_SCREEN,
+    P2_CMD_SYNC_POSITION,
 };
 
 enum Player2Movement

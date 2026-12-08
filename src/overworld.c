@@ -1699,15 +1699,15 @@ static void DoCB1_Overworld(u16 newKeys, u16 heldKeys)
 
         if (IsPlayerStandingStill())
         {
-            gStandingStillCounter++;
-            if (gStandingStillCounter > 255)
+            if (gStandingStillCounter > 0)
             {
-                EnqueuePlayer2CommandToSend(P2_CMD_SYNC_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
-                gStandingStillCounter = 0;
+                gStandingStillCounter--;
+                if (gStandingStillCounter == 0)
+                    EnqueuePlayer2CommandToSend(P2_CMD_SYNC_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
             }
         }
         else
-            gStandingStillCounter = 245;
+            gStandingStillCounter = 10;
         
     }
     // If stop running but keep holding B -> fix follower frame.
@@ -3450,6 +3450,29 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             gSpecialVar_0x8007 = arg3;
             ShakeScreen();
             break;
+        case P2_CMD_SYNC_POSITION:
+            TryMoveObjectEventToMapCoords(OBJ_EVENT_ID_PLAYER_2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
+            ObjectEventTurn(objEvent, arg3);
+
+            metatileBehavior = MapGridGetMetatileBehaviorAt(arg1 + MAP_OFFSET, arg2 + MAP_OFFSET);
+
+            if (MetatileBehavior_IsSurfableWater(metatileBehavior) == TRUE
+            || (MetatileBehavior_IsBridgeOverWater(metatileBehavior) == TRUE && !IS_PLAYER_ONE))
+            {
+                ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_SURFING, gSaveBlock2Ptr->player2Gender));
+                gFieldEffectArguments[0] = arg1;
+                gFieldEffectArguments[1] = arg2;
+                gFieldEffectArguments[2] = objId;
+                if (objEvent->fieldEffectSpriteId)
+                    DestroySprite(&gSprites[objEvent->fieldEffectSpriteId]);
+                objEvent->fieldEffectSpriteId = FieldEffectStart(FLDEFF_SURF_BLOB);
+                SetSurfBlob_BobState(objEvent->fieldEffectSpriteId, BOB_PLAYER_AND_MON);
+            }
+            else
+                ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, gSaveBlock2Ptr->player2Gender));
+
+            ObjectEventClearHeldMovementIfActive(objEvent);
+            break;
         default:
             break;
         }
@@ -3583,29 +3606,6 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
         break;
     case P2_CMD_APPLY_MOVEMENT:
         ScriptMovement_StartObjectMovementScript(arg1, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, sPlayer2MovementIdToScript[arg2]);
-        break;
-    case P2_CMD_SYNC_POSITION:
-        TryMoveObjectEventToMapCoords(OBJ_EVENT_ID_PLAYER_2, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, arg1, arg2);
-        ObjectEventTurn(objEvent, arg3);
-
-        metatileBehavior = MapGridGetMetatileBehaviorAt(arg1 + MAP_OFFSET, arg2 + MAP_OFFSET);
-
-        if (MetatileBehavior_IsSurfableWater(metatileBehavior) == TRUE
-        || (MetatileBehavior_IsBridgeOverWater(metatileBehavior) == TRUE && !IS_PLAYER_ONE))
-        {
-            ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_SURFING, gSaveBlock2Ptr->player2Gender));
-            gFieldEffectArguments[0] = arg1;
-            gFieldEffectArguments[1] = arg2;
-            gFieldEffectArguments[2] = objId;
-            if (objEvent->fieldEffectSpriteId)
-                DestroySprite(&gSprites[objEvent->fieldEffectSpriteId]);
-            objEvent->fieldEffectSpriteId = FieldEffectStart(FLDEFF_SURF_BLOB);
-            SetSurfBlob_BobState(objEvent->fieldEffectSpriteId, BOB_PLAYER_AND_MON);
-        }
-        else
-            ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, gSaveBlock2Ptr->player2Gender));
-
-        ObjectEventClearHeldMovementIfActive(objEvent);
         break;
     default:
         break;
