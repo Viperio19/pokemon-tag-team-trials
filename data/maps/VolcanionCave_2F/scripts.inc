@@ -753,7 +753,7 @@ VolcanionCave_2F_Text_ToxapexSad::
 
 VolcanionCave_2F_EventScript_OldRod::
 	lock
-	applymovement VAR_LAST_TALKED, Common_Movement_StopLevitate, P2_MOVEMENT_STOP_LEVITATE
+	applymovement VAR_LAST_TALKED, Common_Movement_StopLevitate
 	waitmovement 0
 	enqueueplayer2command P2_CMD_REMOVE_OBJECT, VAR_LAST_TALKED
 	removeobject VAR_LAST_TALKED

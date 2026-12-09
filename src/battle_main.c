@@ -5458,7 +5458,7 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
         }
         ResetDynamicAiFunctions();
         FreeMonSpritesGfx();
-        // FreeBattleResources();
+        FreeBattleResources();
         // FreeBattleSpritesData();
     }
 }
