@@ -1697,17 +1697,17 @@ static void DoCB1_Overworld(u16 newKeys, u16 heldKeys)
             PlayerStep(inputStruct.dpadDirection, newKeys, heldKeys);
         }
 
-        if (IsPlayerStandingStill())
-        {
-            if (gStandingStillCounter > 0)
-            {
-                gStandingStillCounter--;
-                if (gStandingStillCounter == 0)
-                    EnqueuePlayer2CommandToSend(P2_CMD_SYNC_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
-            }
-        }
-        else
-            gStandingStillCounter = 10;
+        // if (IsPlayerStandingStill())
+        // {
+        //     if (gStandingStillCounter > 0)
+        //     {
+        //         gStandingStillCounter--;
+        //         if (gStandingStillCounter == 0)
+        //             EnqueuePlayer2CommandToSend(P2_CMD_SYNC_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
+        //     }
+        // }
+        // else
+        //     gStandingStillCounter = 10;
         
     }
     // If stop running but keep holding B -> fix follower frame.
@@ -2107,6 +2107,7 @@ void CB2_ReturnToFieldFromMultiplayer(void)
 
 void CB2_ReturnToFieldWithOpenMenu(void)
 {
+    DebugPrintf("CB2_ReturnToFieldWithOpenMenu");
     FieldClearVBlankHBlankCallbacks();
     gFieldCallback2 = FieldCB_ReturnToFieldOpenStartMenu;
     CB2_ReturnToField();
@@ -2510,6 +2511,7 @@ static bool32 ReturnToFieldLocal(u8 *state)
 
 static bool32 ReturnToFieldLink(u8 *state)
 {
+    DebugPrintf("ReturnToFieldLink state = %d", *state);
     switch (*state)
     {
     case 0:
@@ -3316,6 +3318,7 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             EnqueuePlayer2CommandToSend(P2_CMD_UPDATE_POSITION, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gObjectEvents[gPlayerAvatar.objectEventId].facingDirection);
             break;
         case P2_CMD_UPDATE_POSITION:
+            DebugPrintf("P2_CMD_UPDATE_POSITION 1");
             if (!FlagGet(FLAG_WAIT_FOR_UPDATE_POSITION))
                 FlagSet(FLAG_RETURNING_TO_FIELD_LINK);
 
@@ -3341,8 +3344,11 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             else
                 ObjectEventSetGraphicsId(objEvent, GetPlayer2AvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, gSaveBlock2Ptr->player2Gender));
 
-            ObjectEventClearHeldMovementIfActive(objEvent);
+            DebugPrintf("P2_CMD_UPDATE_POSITION 2");
+            ObjectEventClearHeldMovement(objEvent);
             FlagClear(FLAG_WAIT_FOR_UPDATE_POSITION);
+            FlagSet(FLAG_JUST_UPDATED_POSITION);
+            DebugPrintf("P2_CMD_UPDATE_POSITION 3");
             break;
         case P2_CMD_CONTROL_FLAG:
             if (arg2)
@@ -3489,8 +3495,10 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
         EnqueueReceivedPlayer2Command(gReceivedP2CommandIds[linkPartnerId], gReceivedP2CommandArg1s[linkPartnerId], gReceivedP2CommandArg2s[linkPartnerId], gReceivedP2CommandArg3s[linkPartnerId]);
 
     // don't start new movement-based command if player 2 is still moving
-    if (ObjectEventIsHeldMovementActive(objEvent))
+    if (ObjectEventIsHeldMovementActive(objEvent) && !FlagGet(FLAG_JUST_UPDATED_POSITION))
         return;
+
+    FlagClear(FLAG_JUST_UPDATED_POSITION);
 
     // pop the next command in the queue
     PopReceivedPlayer2Command(&command, &arg1, &arg2, &arg3);

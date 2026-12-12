@@ -859,6 +859,7 @@ static bool8 ReloadPartyMenu(void)
 
 static void ExitPartyMenu(void)
 {
+    DebugPrintf("ExitPartyMenu");
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     CreateTask(Task_ExitPartyMenu, 0);
     SetVBlankCallback(VBlankCB_PartyMenu);
@@ -867,6 +868,7 @@ static void ExitPartyMenu(void)
 
 static void Task_ExitPartyMenu(u8 taskId)
 {
+    DebugPrintf("Task_ExitPartyMenu");
     if (!gPaletteFade.active)
     {
         SetMainCallback2(gPartyMenu.exitCallback);

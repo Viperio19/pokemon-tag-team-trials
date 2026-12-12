@@ -129,8 +129,8 @@
 #define FLAG_LINK_MULTI_TRAINER_BATTLE             0x290
 #define FLAG_WAIT_FOR_UPDATE_POSITION              0x291
 #define FLAG_CORSOLA_NOTICED_PLAYER                0x292
+#define FLAG_JUST_UPDATED_POSITION                 0x293
 
-#define FLAG_UNUSED_0x293  0x293 // Unused Flag
 #define FLAG_UNUSED_0x294  0x294 // Unused Flag
 #define FLAG_UNUSED_0x295  0x295 // Unused Flag
 #define FLAG_UNUSED_0x296  0x296 // Unused Flag
