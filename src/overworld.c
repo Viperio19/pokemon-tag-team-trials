@@ -3347,7 +3347,7 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
             DebugPrintf("P2_CMD_UPDATE_POSITION 2");
             ObjectEventClearHeldMovement(objEvent);
             FlagClear(FLAG_WAIT_FOR_UPDATE_POSITION);
-            FlagSet(FLAG_JUST_UPDATED_POSITION);
+            FlagSet(FLAG_OVERWRITE_WAIT_MOVEMENT_FOR_COMMAND);
             DebugPrintf("P2_CMD_UPDATE_POSITION 3");
             break;
         case P2_CMD_CONTROL_FLAG:
@@ -3495,10 +3495,8 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
         EnqueueReceivedPlayer2Command(gReceivedP2CommandIds[linkPartnerId], gReceivedP2CommandArg1s[linkPartnerId], gReceivedP2CommandArg2s[linkPartnerId], gReceivedP2CommandArg3s[linkPartnerId]);
 
     // don't start new movement-based command if player 2 is still moving
-    if (ObjectEventIsHeldMovementActive(objEvent) && !FlagGet(FLAG_JUST_UPDATED_POSITION))
+    if (ObjectEventIsHeldMovementActive(objEvent) && !FlagGet(FLAG_OVERWRITE_WAIT_MOVEMENT_FOR_COMMAND))
         return;
-
-    FlagClear(FLAG_JUST_UPDATED_POSITION);
 
     // pop the next command in the queue
     PopReceivedPlayer2Command(&command, &arg1, &arg2, &arg3);
@@ -3511,6 +3509,7 @@ static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
         return;
     }
 
+    FlagClear(FLAG_OVERWRITE_WAIT_MOVEMENT_FOR_COMMAND);
     gPreviousP2Command = command;
 
     // execute popped command
