@@ -25,6 +25,9 @@
 #include "battle.h"
 #include "link.h"
 #include "link_rfu.h"
+#include "event_object_movement.h"
+#include "fieldmap.h"
+#include "constants/event_objects.h"
 #include "constants/rgb.h"
 #include "constants/trade.h"
 
@@ -99,6 +102,7 @@ COMMON_DATA u16 gReceivedP2CommandArg2s[6] = {0};
 COMMON_DATA u16 gReceivedP2CommandArg3s[6] = {0};
 COMMON_DATA u16 gReceivedP2CommandsQueue[4][P2_CMD_QUEUE_SIZE] = {0};
 COMMON_DATA u16 gPreviousP2Command = 0;
+COMMON_DATA u16 gStandingStillCounter = 0;
 COMMON_DATA bool8 gHasReceivedPlayer2Input = FALSE;
 COMMON_DATA u16 gPlayerFacingDirection = 0;
 static EWRAM_DATA u8 sLinkTestDebugValuesEnabled = 0;
@@ -329,8 +333,9 @@ static void InitLocalLinkPlayer(void)
     {
         gLocalLinkPlayer.progressFlags |= 0x10;
     }
-    gLocalLinkPlayer.x = gSaveBlock1Ptr->pos.x;
-    gLocalLinkPlayer.y = gSaveBlock1Ptr->pos.y;
+    struct ObjectEvent *objEvent = &gObjectEvents[GetObjectEventIdByLocalId(OBJ_EVENT_ID_PLAYER)];
+    gLocalLinkPlayer.x = objEvent->currentCoords.x - MAP_OFFSET;
+    gLocalLinkPlayer.y = objEvent->currentCoords.y - MAP_OFFSET;
     gLocalLinkPlayer.facingDirection = gObjectEvents[gPlayerAvatar.objectEventId].facingDirection;
 }
 

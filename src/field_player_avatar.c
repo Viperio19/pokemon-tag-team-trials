@@ -1085,7 +1085,7 @@ static bool8 ShouldJumpHole(s16 x, s16 y, enum Direction direction)
 
 static bool8 TryPushBoulder(s16 x, s16 y, enum Direction direction)
 {
-    if (FlagGet(FLAG_SYS_USE_STRENGTH))
+    if (FlagGet(FLAG_SYS_USE_STRENGTH) && IS_PLAYER_ONE)
     {
         u8 objectEventId = GetObjectEventIdByXY(x, y);
         u8 isPlayerOnIce = MapGridGetMetatileBehaviorAt(gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.x,
@@ -2007,12 +2007,13 @@ static bool8 PushBoulder_End(struct Task *task, struct ObjectEvent *player, stru
         ObjectEventClearHeldMovementIfFinished(player);
         ObjectEventClearHeldMovementIfFinished(boulder);
         HandleBoulderFallThroughHole(boulder);
-        HandleBoulderActivateVictoryRoadSwitch(boulder, boulder->currentCoords.x, boulder->currentCoords.y);
+        HandleBoulderActivateVictoryRoadSwitch(boulder->graphicsId, boulder->currentCoords.x, boulder->currentCoords.y);
         gPlayerAvatar.preventStep = FALSE;
         UnlockPlayerFieldControls();
         DestroyTask(FindTaskIdByFunc(Task_PushBoulder));
 
-        EnqueuePlayer2CommandToSend(P2_CMD_MOVE_OBJECT, boulder->localId, boulder->currentCoords.x - MAP_OFFSET, boulder->currentCoords.y - MAP_OFFSET);
+        if (IS_PLAYER_ONE)
+            EnqueuePlayer2CommandToSend(P2_CMD_MOVE_OBJECT, boulder->localId, boulder->currentCoords.x - MAP_OFFSET, boulder->currentCoords.y - MAP_OFFSET);
         struct BoulderPos *pos = &gSaveBlock1Ptr->boulderPos[gSaveBlock1Ptr->location.mapNum][boulder->localId];
         pos->x = boulder->currentCoords.x - MAP_OFFSET;
         pos->y = boulder->currentCoords.y - MAP_OFFSET;
@@ -2024,7 +2025,7 @@ static bool8 PushBoulder_End(struct Task *task, struct ObjectEvent *player, stru
 void UpdateStrengthBoulderPositions(void)
 {
     struct BoulderPos *pos;
-    if (FlagGet(FLAG_DOING_PLAYER_SWITCH))
+    if (FlagGet(FLAG_DOING_PLAYER_SWITCH) || (IS_MULTIPLAYER && !FlagGet(FLAG_RESET_ROOM)))
     {
         for (u32 i = 0; i < 32; i++)
         {

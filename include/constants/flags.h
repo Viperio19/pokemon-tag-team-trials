@@ -121,16 +121,16 @@
 #define FLAG_PLAYER_2_FINISHED_SCRIPT              0x288
 #define FLAG_PLAYER_2_READY_FOR_LINK_BATTLE        0x289
 #define FLAG_DO_QUICK_CONNECTION                   0x28A
+#define FLAG_WATCHING_OTHER_PLAYER_CUTSCENE        0x28B
+#define FLAG_PLAYER_IN_CONTROL_PRESSED_BUTTON      0x28C
+#define FLAG_RESET_ROOM                            0x28D
+#define FLAG_DONT_FADE_IN_MAP                      0x28E
+#define FLAG_DONT_FADE_OUT_MAP                     0x28F
+#define FLAG_LINK_MULTI_TRAINER_BATTLE             0x290
+#define FLAG_WAIT_FOR_UPDATE_POSITION              0x291
+#define FLAG_CORSOLA_NOTICED_PLAYER                0x292
+#define FLAG_JUST_UPDATED_POSITION                 0x293
 
-#define FLAG_UNUSED_0x28B  0x28B // Unused Flag
-#define FLAG_UNUSED_0x28C  0x28C // Unused Flag
-#define FLAG_UNUSED_0x28D  0x28D // Unused Flag
-#define FLAG_UNUSED_0x28E  0x28E // Unused Flag
-#define FLAG_UNUSED_0x28F  0x28F // Unused Flag
-#define FLAG_UNUSED_0x290  0x290 // Unused Flag
-#define FLAG_UNUSED_0x291  0x291 // Unused Flag
-#define FLAG_UNUSED_0x292  0x292 // Unused Flag
-#define FLAG_UNUSED_0x293  0x293 // Unused Flag
 #define FLAG_UNUSED_0x294  0x294 // Unused Flag
 #define FLAG_UNUSED_0x295  0x295 // Unused Flag
 #define FLAG_UNUSED_0x296  0x296 // Unused Flag

@@ -1107,7 +1107,8 @@ bool8 ScrCmd_setwarp(struct ScriptContext *ctx)
 
 void SetWarpCurrentPosition(void)
 {
-    SetWarpDestination(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y);
+    struct ObjectEvent *objEvent = &gObjectEvents[GetObjectEventIdByLocalId(OBJ_EVENT_ID_PLAYER)];
+    SetWarpDestination(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, objEvent->currentCoords.x - MAP_OFFSET, objEvent->currentCoords.y - MAP_OFFSET);
 }
 
 bool8 ScrCmd_setdynamicwarp(struct ScriptContext *ctx)
@@ -1347,6 +1348,11 @@ bool8 ScrCmd_applymovement(struct ScriptContext *ctx)
     }
     if (p2Movement != 0)
     {
+        if (localId == LOCALID_PLAYER)
+            localId = LOCALID_PLAYER_2;
+        else if (localId == LOCALID_PLAYER_2)
+            localId = LOCALID_PLAYER;
+
         if (direction == 0)
             EnqueuePlayer2CommandToSend(P2_CMD_APPLY_MOVEMENT, localId, p2Movement, 0);
         else
@@ -1598,11 +1604,12 @@ bool8 ScrCmd_faceplayer(struct ScriptContext *ctx)
 bool8 ScrCmd_turnobject(struct ScriptContext *ctx)
 {
     u16 localId = VarGet(ScriptReadHalfword(ctx));
-    enum Direction direction = ScriptReadByte(ctx);
+    enum Direction direction = VarGet(ScriptReadHalfword(ctx));
 
     Script_RequestEffects(SCREFF_V1 | SCREFF_HARDWARE);
 
     ObjectEventTurnByLocalIdAndMap(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, direction);
+    EnqueuePlayer2CommandToSend(P2_CMD_TURN_OBJECT, localId, direction, 0);
     return FALSE;
 }
 
@@ -1906,10 +1913,28 @@ bool8 ScrCmd_closemessage(struct ScriptContext *ctx)
 
 static bool8 WaitForAorBPress(void)
 {
-    if (JOY_NEW(A_BUTTON))
+    if (IS_MULTIPLAYER && VarGet(VAR_ONE_PLAYER_CONTROLS_TEXT) > 0)
+    {
+        if ((IS_PLAYER_ONE && VarGet(VAR_ONE_PLAYER_CONTROLS_TEXT) == 1)
+         || (!IS_PLAYER_ONE && VarGet(VAR_ONE_PLAYER_CONTROLS_TEXT) == 2))
+        {
+            if (JOY_NEW(A_BUTTON | B_BUTTON))
+            {
+                EnqueuePlayer2CommandToSend(P2_CMD_CONTROL_FLAG, FLAG_PLAYER_IN_CONTROL_PRESSED_BUTTON, TRUE, 0);
+                return TRUE;
+            }
+        }
+        else if (FlagGet(FLAG_PLAYER_IN_CONTROL_PRESSED_BUTTON))
+        {
+            FlagClear(FLAG_PLAYER_IN_CONTROL_PRESSED_BUTTON);
+                return TRUE;
+        }
+    }
+    else if (JOY_NEW(A_BUTTON | B_BUTTON))
+    {
         return TRUE;
-    if (JOY_NEW(B_BUTTON))
-        return TRUE;
+    }
+
     return FALSE;
 }
 
@@ -3596,10 +3621,32 @@ bool8 ScrCmd_waitflagorbbutton(struct ScriptContext *ctx)
 
 bool8 ScrCmd_enqueueplayer2command(struct ScriptContext * ctx)
 {
-    EnqueuePlayer2CommandToSend(ScriptReadHalfword(ctx),
-                                VarGet(ScriptReadHalfword(ctx)),
-                                VarGet(ScriptReadHalfword(ctx)),
-                                VarGet(ScriptReadHalfword(ctx)));
+    u16 command = ScriptReadHalfword(ctx);
+    u16 arg1 = VarGet(ScriptReadHalfword(ctx));
+    u16 arg2 = VarGet(ScriptReadHalfword(ctx));
+    u16 arg3 = VarGet(ScriptReadHalfword(ctx));
+
+    if (VarGet(VAR_SHARED_CUTSCENE_STATE) != 0)
+        return FALSE;
+
+    EnqueuePlayer2CommandToSend(command, arg1, arg2, arg3);
+
+    Script_RequestEffects(SCREFF_V1 | SCREFF_SAVE);
+
+    return FALSE;
+}
+
+bool8 ScrCmd_enqueueplayer2varcommand(struct ScriptContext * ctx)
+{
+    u16 command = ScriptReadHalfword(ctx);
+    u16 arg1 = ScriptReadHalfword(ctx);
+    u16 arg2 = VarGet(ScriptReadHalfword(ctx));
+    u16 arg3 = VarGet(ScriptReadHalfword(ctx));
+
+    if (VarGet(VAR_SHARED_CUTSCENE_STATE) != 0)
+        return FALSE;
+
+    EnqueuePlayer2CommandToSend(command, arg1, arg2, arg3);
 
     Script_RequestEffects(SCREFF_V1 | SCREFF_SAVE);
 

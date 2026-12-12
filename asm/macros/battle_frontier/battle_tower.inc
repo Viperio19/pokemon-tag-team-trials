@@ -172,3 +172,10 @@
 	callnative BattleSetup_StartMultiBattle
 	waitstate
 	.endm
+
+	.macro multi_fixed_players_vs_trainers trainer1Id:req, trainer1LoseText:req, partnerId:req
+	setmultitrainerbattle \trainer1Id, \trainer1LoseText, TRAINER_NONE, NULL, \partnerId
+	setvar VAR_0x8005, MULTI_BATTLE_PLAYERS_VS_TRAINER
+	callnative BattleSetup_StartMultiBattle
+	waitstate
+	.endm

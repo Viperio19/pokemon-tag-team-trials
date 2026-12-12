@@ -896,6 +896,9 @@ static u8 GetBattleEnvironmentOverride(void)
 {
     u8 battleScene = GetCurrentMapBattleScene();
 
+    if (gBattleTypeFlags & (BATTLE_TYPE_PLAYER_2_PARTNER | BATTLE_TYPE_MULTIPLAYER))
+        return BATTLE_ENVIRONMENT_CAVE;
+
     if (TestRunner_Battle_GetForcedEnvironment()
      && gBattleEnvironmentInfo[gBattleEnvironment].background.tilemap
      && gBattleEnvironmentInfo[gBattleEnvironment].background.tileset)

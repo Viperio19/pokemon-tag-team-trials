@@ -38,6 +38,8 @@ enum SpeakerNames {
     SP_NAME_WHISMUR,
     SP_NAME_ASTER,
     SP_NAME_WORD,
+    SP_NAME_VIPERIO,
+    SP_NAME_KEEPER,
     SP_NAME_COUNT
 };
 
@@ -48,6 +50,7 @@ enum SpeakerColorIds {
     SP_COLOR_ZINNIA,
     SP_COLOR_JESSIE,
     SP_COLOR_JAMES,
+    SP_COLOR_KEEPER,
     SP_COLOR_COUNT
 };
 

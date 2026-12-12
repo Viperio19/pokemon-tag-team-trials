@@ -39,6 +39,7 @@ static const u16 sNameBoxColors[SP_COLOR_COUNT] = {
     [SP_COLOR_ZINNIA] = RGB2GBA(32,  152, 8  ),
     [SP_COLOR_JESSIE] = RGB2GBA(168, 48,  112),
     [SP_COLOR_JAMES]  = RGB2GBA(104, 104, 176),
+    [SP_COLOR_KEEPER] = RGB2GBA(250, 179, 37 ),
 };
 
 static void DestroyNameboxFrame(void);

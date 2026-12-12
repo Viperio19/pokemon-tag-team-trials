@@ -315,6 +315,7 @@ extern u16 gReceivedP2CommandArg2s[6];
 extern u16 gReceivedP2CommandArg3s[6];
 extern u16 gReceivedP2CommandsQueue[4][P2_CMD_QUEUE_SIZE];
 extern u16 gPreviousP2Command;
+extern u16 gStandingStillCounter;
 extern bool8 gHasReceivedPlayer2Input;
 extern u16 gPlayerFacingDirection;
 extern u32 gLinkDebugSeed;

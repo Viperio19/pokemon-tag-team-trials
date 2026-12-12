@@ -94,6 +94,9 @@ static void FillPalBufferBlack(void)
 
 void WarpFadeInScreen(void)
 {
+    if (FlagGet(FLAG_DONT_FADE_IN_MAP))
+        return;
+
     enum MapType previousMapType = GetLastUsedWarpMapType();
     switch (GetMapPairFadeFromType(previousMapType, GetCurrentMapType()))
     {
@@ -299,10 +302,15 @@ static void SetUpWarpExitTask(void)
 
 void FieldCB_DefaultWarpExit(void)
 {
-    Overworld_PlaySpecialMapMusic();
+    if (!FlagGet(FLAG_DONT_FADE_IN_MAP))
+    {
+        Overworld_PlaySpecialMapMusic();
+        WarpFadeInScreen();
+    }
     FlagClear(FLAG_DOING_PLAYER_SWITCH);
+    FlagClear(FLAG_RESET_ROOM);
     FlagClear(FLAG_HIDE_SURF_BLOBS);
-    WarpFadeInScreen();
+    FlagClear(FLAG_DONT_FADE_IN_MAP);
     SetUpWarpExitTask();
     FollowerNPC_WarpSetEnd();
     LockPlayerFieldControls();
@@ -538,7 +546,8 @@ void DoWarp(void)
     GetWarpGroupAndNum(&mapGroup, &mapNum);
 
     // Reset player 2 for room 3 when re-entering the room
-    if (!FlagGet(FLAG_DOING_PLAYER_SWITCH)
+    if (!IS_MULTIPLAYER
+     && !FlagGet(FLAG_DOING_PLAYER_SWITCH)
      && mapNum == MAP_NUM(MAP_VOLCANION_CAVE_3F)
      && mapNum == gSaveBlock2Ptr->player2Pos.mapNum
      && mapGroup == gSaveBlock2Ptr->player2Pos.mapGroup
@@ -672,11 +681,16 @@ void DoCableClubWarp(void)
     memset(&gP2CommandsToSendQueue, 0, sizeof(gP2CommandsToSendQueue));
     memset(&gReceivedP2CommandsQueue, 0, sizeof(gReceivedP2CommandsQueue));
     memset(&gReceivedP2CommandIds, 0, sizeof(gReceivedP2CommandIds));
+    memset(&gReceivedP2CommandArg1s, 0, sizeof(gReceivedP2CommandArg1s));
+    memset(&gReceivedP2CommandArg2s, 0, sizeof(gReceivedP2CommandArg2s));
+    memset(&gReceivedP2CommandArg3s, 0, sizeof(gReceivedP2CommandArg3s));
     gHasReceivedPlayer2Input = 0;
     gPlayerFacingDirection = gObjectEvents[gPlayerAvatar.objectEventId].facingDirection;
     LockPlayerFieldControls();
     TryFadeOutOldMapMusic();
-    WarpFadeOutScreen();
+    if (!FlagGet(FLAG_DONT_FADE_OUT_MAP))
+        WarpFadeOutScreen();
+    FlagClear(FLAG_DONT_FADE_OUT_MAP);
     PlaySE(SE_EXIT);
     CreateTask(Task_DoCableClubWarp, 10);
 }
@@ -716,6 +730,11 @@ static void Task_ReturnToWorldFromLinkRoom(u8 taskId)
 void ReturnFromLinkRoom(void)
 {
     gPlayerFacingDirection = gObjectEvents[gPlayerAvatar.objectEventId].facingDirection;
+    CreateTask(Task_ReturnToWorldFromLinkRoom, 10);
+}
+
+void CloseLinkAndWarp(void)
+{
     CreateTask(Task_ReturnToWorldFromLinkRoom, 10);
 }
 
@@ -880,7 +899,7 @@ void DoContestHallWarp(void)
     CreateTask(Task_DoContestHallWarp, 10);
 }
 
-static void SetFlashScanlineEffectWindowBoundary(u16 *dest, u32 y, s32 left, s32 right)
+void SetFlashScanlineEffectWindowBoundary(u16 *dest, u32 y, s32 left, s32 right)
 {
     if (y <= 160)
     {

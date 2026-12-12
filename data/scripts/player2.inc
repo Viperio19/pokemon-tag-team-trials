@@ -393,12 +393,104 @@ Player2Aqua_Text_Cancel::
 Player2Magma_Text_Cancel::
 	.string "{SPEAKER NAME_PLAYER_MAGMA COLOR_MAGMA}Alright, let's go.$"
 
+Player2_EventScript_DoLinkMultiWildBoss::
+	clearflag FLAG_LINK_MULTI_TRAINER_BATTLE
+	setvar VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 1
+	goto Player2_EventScript_DoLinkMulti
+Player2_EventScript_DoLinkMultiTrainer::
+	setflag FLAG_LINK_MULTI_TRAINER_BATTLE
+	setvar VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 2
+Player2_EventScript_DoLinkMulti::
+	closemessage
+	delay 10
+	message gText_PleaseWaitForBatteLink
+	waitmessage
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, TRUE
+	waitflagorbbutton FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER
+	goto_if_unset FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, Player2_EventScript_CancelLinkBossBattle
+	clearflag FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER
+	setvar VAR_ACTION_ON_FRAME, 2
+	setflag FLAG_DONT_FADE_IN_MAP
+	callnative UpdatePlayer2Pos
+	callnative SavePlayerBag
+	callnative SavePlayerParty
+	special ColosseumPlayerSpotTriggered
+	end
+
+gText_PleaseWaitForBatteLink::
+	.string "Please wait for battle linkup.\n"
+	.string "… … B Button: Cancel$"
+
+Player2_EventScript_CancelLinkBossBattle::
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_READY_TO_BATTLE_TOGETHER, FALSE
+	closemessage
+	release
+	end
+
+Player2_EventScript_HandlePostWildBattleScript::
+	tower_closelink
+	callnative LoadPlayerBag
+	callnative LoadPlayerParty
+	setflag FLAG_DONT_FADE_OUT_MAP
+	clearflag FLAG_DONT_FADE_IN_MAP
+	setvar VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 0
+	goto_if_eq VAR_VOLCANION_CAVE_3F_STATE, 1, Player2_EventScript_3FIntro
+	specialvar VAR_RESULT, GetBattleOutcome
+	goto_if_ne VAR_RESULT, B_OUTCOME_WON, Player2_EventScript_BattleLost
+	goto_if_unset FLAG_DEFEATED_VOLCANION_CAVE_1F_GOLEM, Player2_EventScript_DefeatedGolem
+	goto Player2_EventScript_DefeatedVolcanion
+	return
+
+Player2_EventScript_HandlePostTrainerBattleScript::
+	tower_closelink
+	callnative LoadPlayerBag
+	callnative LoadPlayerParty
+	setflag FLAG_DONT_FADE_OUT_MAP
+	clearflag FLAG_DONT_FADE_IN_MAP
+	setvar VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 0
+	specialvar VAR_RESULT, GetBattleOutcome
+	goto_if_ne VAR_RESULT, B_OUTCOME_WON, Player2_EventScript_BattleLost
+	goto Player2_EventScript_DefeatedTeamRocket
+	return
+
+Player2_EventScript_3FIntro::
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 2
+	return
+
+Player2_EventScript_BattleLost::
+	return
+
+Player2_EventScript_DefeatedGolem::
+	setvar VAR_VOLCANION_CAVE_1F_STATE, 3
+	return
+
+Player2_EventScript_DefeatedVolcanion::
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_EventScript_SetPlayer1DefeatedVolcanion
+	call_if_eq VAR_RESULT, FALSE, Player2_EventScript_SetPlayer2DefeatedVolcanion
+	turnobject LOCALID_PLAYER, DIR_NORTH
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 4
+	return
+
+Player2_EventScript_SetPlayer1DefeatedVolcanion::
+	setobjectxy LOCALID_PLAYER, 15, 22
+	return
+
+Player2_EventScript_SetPlayer2DefeatedVolcanion::
+	setobjectxy LOCALID_PLAYER, 17, 22
+	return
+
+Player2_EventScript_DefeatedTeamRocket::
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 6
+	return
+
 Player2_EventScript_Reconnect::
 	closemessage
 	delay 10
+	setvar VAR_ACTION_ON_FRAME, 0
 	setflag FLAG_DO_QUICK_CONNECTION
-	message Player2_Text_ReconnectingForOverworld
-	waitmessage
+	call_if_eq VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 1, Player2_EventScript_HandlePostWildBattleScript
+	call_if_eq VAR_CONTINUE_SCRIPT_AFTER_BATTLE, 2, Player2_EventScript_HandlePostTrainerBattleScript
 	goto EventScript_Player2_TryTradeLinkup
 
 EventScript_Player2_Connect::
@@ -427,8 +519,8 @@ Player2_AbortLinkTryAgain::
 Player2_LinkSuccess::
 	clearflag FLAG_DO_QUICK_CONNECTION
 	call_if_eq VAR_VOLCANION_CAVE_1F_STATE, 0, Player2_Set1FStateMultiplayerIntro
+	call_if_eq VAR_VOLCANION_CAVE_2F_STATE, 1, Player2_Set2FStateMultiplayerIntro
 	callnative StoreLinkPlayerName
-	setvar VAR_0x8004, USING_TRADE_CENTER
 	copyvar VAR_CABLE_CLUB_STATE, VAR_0x8004
 	callnative SetWarpCurrentPosition
 	setflag FlAG_SHOW_PLAYER_2
@@ -443,6 +535,10 @@ Player2_Set1FStateMultiplayerIntro::
 	setvar VAR_VOLCANION_CAVE_1F_STATE, 2
 	return
 
+Player2_Set2FStateMultiplayerIntro::
+	setvar VAR_VOLCANION_CAVE_2F_STATE, 2
+	return
+
 EventScript_Player2_Multiplayer::
 	lock
 	setvar VAR_P2_INTERACTION_STATE, 0
@@ -453,7 +549,7 @@ Player2_Multiplayer_WaitResponse::
 	addvar VAR_P2_INTERACTION_COUNTDOWN, 1
 	goto_if_eq VAR_P2_INTERACTION_COUNTDOWN, 50, Player2_Multiplayer_OtherPlayerBusy
 	goto_if_eq VAR_P2_INTERACTION_STATE, 0, Player2_Multiplayer_WaitResponse
-	goto_if_eq VAR_P2_INTERACTION_STATE, 10, Player2_Multiplayer_OtherPlayerBusy
+	goto_if_eq VAR_P2_INTERACTION_STATE, 5, Player2_Multiplayer_OtherPlayerBusy
 	faceplayer
 	callnative IsPlayerOne
 	call_if_eq VAR_RESULT, TRUE, Player2Magma_Message_HiPlayer
@@ -462,8 +558,8 @@ Player2_Multiplayer_WaitResponse::
 	goto_if_eq VAR_VOLCANION_CAVE_2F_STATE, 0, Player2_Multiplayer_MultiChoiceNoTrade
 	multichoicedefault 21, 6, MULTI_PLAYER_2_TRADE, 0, FALSE
 	switch VAR_RESULT
-	case 0, Player2_Multiplayer_Trade
-	case 1, Player2_Multiplayer_Talk
+	case 0, Player2_Multiplayer_Talk
+	case 1, Player2_Multiplayer_Trade
 	case 2, Player2_Multiplayer_Cancel
 	case MULTI_B_PRESSED, Player2_Multiplayer_Cancel
 	release
@@ -488,18 +584,33 @@ Player2_Multiplayer_MultiChoiceNoTrade::
 	end
 
 Player2_Multiplayer_Talk::
-	enqueueplayer2command P2_CMD_SET_INTERACTION_VAR, 2
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 2
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP1ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP2ControlsText
 	goto Player2_Singleplayer_Talk
 	end
 
+Player2_Multiplayer_SetP1ControlsText::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 1
+	return
+
+Player2_Multiplayer_SetP2ControlsText::
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 2
+	return
+
 Player2_Multiplayer_Trade::
-	enqueueplayer2command P2_CMD_SET_INTERACTION_VAR, 3
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 3
+	closemessage
+	delay 10
 	setvar VAR_0x8005, 0
+	setvar VAR_ACTION_ON_FRAME, 2
+	setflag FLAG_DONT_FADE_IN_MAP
 	special PlayerEnteredTradeSeat
 	end
 
 Player2_Multiplayer_Cancel::
-	enqueueplayer2command P2_CMD_SET_INTERACTION_VAR, 4
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 4
 	callnative IsPlayerOne
 	call_if_eq VAR_RESULT, TRUE, Player2Magma_Singleplayer_Cancel
 	call_if_eq VAR_RESULT, FALSE, Player2Aqua_Singleplayer_Cancel
@@ -521,10 +632,17 @@ EventScript_Player2_GotInteractedWith::
 	waitmessage
 Player2_Multiplayer_WaitOtherPlayerDecision::
 	delay 1
-	goto_if_eq VAR_P2_INTERACTION_STATE, 2, Player2_Singleplayer_Talk
+	goto_if_eq VAR_P2_INTERACTION_STATE, 2, Player2_Multiplayer_Interacted_Talk
 	goto_if_eq VAR_P2_INTERACTION_STATE, 3, Player2_Multiplayer_Trade
 	goto_if_eq VAR_P2_INTERACTION_STATE, 4, Player2_Multiplayer_CancelInverted
 	goto Player2_Multiplayer_WaitOtherPlayerDecision
+	end
+
+Player2_Multiplayer_Interacted_Talk::
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_Multiplayer_SetP2ControlsText
+	call_if_eq VAR_RESULT, FALSE, Player2_Multiplayer_SetP1ControlsText
+	goto Player2_Singleplayer_Talk
 	end
 
 Player2_Multiplayer_CancelInverted::
@@ -544,16 +662,10 @@ Player2_Text_WaitingForOtherPlayerChoice::
 
 Player2_Multiplayer_TalkFinish::
 	closemessage
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setvar VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	delay 10
-	message Player2_Text_WaitingForOtherPlayerToFinish
-	waitmessage
-	delay 10
-	enqueueplayer2command P2_CMD_SET_INTERACTION_VAR, 0
-Player2_Multiplayer_WaitOtherPlayerFinish::
-	delay 1
-	goto_if_ne VAR_P2_INTERACTION_STATE, 0, Player2_Multiplayer_WaitOtherPlayerFinish
-	delay 10
-	closemessage
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_ONE_PLAYER_CONTROLS_TEXT, 0
 	release
 	end
 
@@ -592,20 +704,19 @@ EventScript_Player2_TrySaveAndDisconnect::
 Player2_EventScript_StartSaveAndDisconnect::
 	message Player2_Text_WaitingForOtherPlayerSave
 	waitmessage
-	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_IS_SAVING, 1
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_IS_SAVING, TRUE
 	waitflagorbbutton FLAG_PLAYER_2_IS_SAVING
 	goto_if_unset FLAG_PLAYER_2_IS_SAVING, Player2_EventScript_CancelSaveAndDisconnect
 	clearflag FLAG_PLAYER_2_IS_SAVING
 	clearflag FlAG_SHOW_PLAYER_2
 	setvar VAR_ACTION_ON_FRAME, 1
-	message Player2_Text_ClosingConnection
-	waitmessage
 	callnative SetWarpCurrentPosition
+	setflag FLAG_DONT_FADE_IN_MAP
 	special ReturnFromLinkRoom
 	end
 
 Player2_EventScript_CancelSaveAndDisconnect::
-	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_IS_SAVING, 0
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_IS_SAVING, FALSE
 	release
 	end
 
@@ -616,12 +727,10 @@ Player2_Text_WaitingForOtherPlayerSave::
 	.string "Waiting for the other player to save…\n"
 	.string "… … B Button: Cancel.$"
 
-Player2_Text_ClosingConnection::
-	.string "Closing connection…$"
-
 Player2_EventScript_Save::
 	setvar VAR_ACTION_ON_FRAME, 0
 	forcesave
+	setflag FLAG_DONT_FADE_OUT_MAP
 	goto Player2_EventScript_Reconnect
 	end
 
@@ -633,6 +742,24 @@ EventScript_Player2_PleaseDontLeave::
 
 Player2_Text_PleaseDontLeave::
 	.string "You can't leave while connected.{PAUSE 40}$"
+
+EventScript_Player2_TryResetMap::
+	message Player2_Text_AskResetMap
+	waitmessage
+	yesnobox 20, 8, 1
+	goto_if_eq VAR_RESULT, YES, Player2_EventScript_ResetMap
+	release
+	end
+
+Player2_EventScript_ResetMap::
+	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_RESET_ROOM, TRUE
+	setflag FLAG_RESET_ROOM
+	goto EventScript_Player2_Warp
+	waitstate
+	end
+
+Player2_Text_AskResetMap::
+	.string "Do you want to reset the room?$"
 
 EventScript_Player2_EndOfDemo::
 	message Player2_Text_EndOfDemo
@@ -652,128 +779,71 @@ Player2_Text_EndOfDemo::
 	.string "so I can fix it!\p"
 	.string "Thanks for playing!\p$"
 
-Player2_EventScript_DoLinkBossBattle::
-	closemessage
-	delay 10
-	specialvar VAR_RESULT, IsTagTeamTrialsLinkActive
-	goto_if_eq VAR_RESULT, FALSE, Player2_EventScript_ConnectForMultiplayerBattle
-	message gText_PleaseWaitForLink
+EventScript_Player2_Warp::
+	message gText_PleaseWaitNoCancel
 	waitmessage
-	enqueueplayer2command P2_CMD_CONTROL_FLAG, FLAG_PLAYER_2_READY_FOR_LINK_BATTLE, 1
-Player2_Multiplayer_WaitOtherPlayerBattle::
+	enqueueplayer2varcommand P2_CMD_SET_VAR, VAR_P2_INTERACTION_STATE, 10
+Player2_EventScript_WaitForWarp::
 	delay 1
-	goto_if_unset FLAG_PLAYER_2_READY_FOR_LINK_BATTLE, Player2_Multiplayer_WaitOtherPlayerBattle
-	clearflag FLAG_PLAYER_2_READY_FOR_LINK_BATTLE
+	goto_if_ne VAR_P2_INTERACTION_STATE, 10, Player2_EventScript_WaitForWarp
+	setvar VAR_P2_INTERACTION_STATE, 0
+	setflag FlAG_SHOW_PLAYER_2
+	@ Warp to current position
+	goto_if_set FLAG_RESET_ROOM, Player2_EventScript_WarpResetRoom
+	setflag FLAG_RESET_ROOM @ Still set the flag for resetting temp variables upon warping
+	@ Warp to 2F
+	goto_if_eq VAR_VOLCANION_CAVE_2F_STATE, 0, Player2_EventScript_Warp2F
+	@ Warp to 3F
+	setvar VAR_TEMP_F, 0
 	setvar VAR_ACTION_ON_FRAME, 2
-	message Player2_Text_ClosingOverworldLink
-	waitmessage
+	setvar VAR_VOLCANION_CAVE_3F_STATE, 1
+	setflag FLAG_DONT_FADE_IN_MAP
+	setwarp MAP_VOLCANION_CAVE_3F, 16, 35
+	special CloseLinkAndWarp
+	end
+
+Player2_EventScript_WarpResetRoom::
+	goto_if_ne VAR_VOLCANION_CAVE_3F_STATE, 0, Player2_EventScript_WarpReset3F
+	setvar VAR_ACTION_ON_FRAME, 2
+	setflag FLAG_DONT_FADE_IN_MAP
 	callnative UpdatePlayer2Pos
 	callnative SetWarpCurrentPosition
 	special ReturnFromLinkRoom
 	end
 
-Player2_EventScript_ConnectForMultiplayerBattle::
-	setvar VAR_ACTION_ON_FRAME, 0
-	specialvar VAR_RESULT, IsWirelessAdapterConnected
-	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_TryWirelessLink
-	goto Player2_EventScript_TryCableLink
-
-Player2_EventScript_FastConnectForMultiplayerBattle::
-	message Player2_Text_ReconnectingForBattle
-	waitmessage
-	setflag FLAG_DO_QUICK_CONNECTION
-	setvar VAR_ACTION_ON_FRAME, 0
-	specialvar VAR_RESULT, IsWirelessAdapterConnected
-	goto_if_eq VAR_RESULT, TRUE, Player2_EventScript_TryWirelessLink
-	goto Player2_EventScript_TryBattleLinkup
-
-Player2_EventScript_TryCableLink::
-	message gText_PleaseWaitForLink
-	waitmessage
-Player2_EventScript_TryBattleLinkup::
-	setvar VAR_0x8004, USING_LINK_MULTI
-	setvar VAR_0x8005, 0
-	special TryBattleLinkup
-	goto_if_eq VAR_RESULT, LINKUP_SUCCESS, Player2_EventScript_DoLinkMultiBattle
-	goto_if_eq VAR_RESULT, LINKUP_SOMEONE_NOT_READY, Player2_EventScript_CableLinkFailed
-	goto_if_eq VAR_RESULT, LINKUP_DIFF_SELECTIONS, Player2_EventScript_CableLinkFailed
-	goto_if_eq VAR_RESULT, LINKUP_WRONG_NUM_PLAYERS, Player2_EventScript_CableLinkFailed
-	goto_if_eq VAR_RESULT, LINKUP_FAILED, Player2_EventScript_CableLinkFailed
-	goto_if_eq VAR_RESULT, LINKUP_CONNECTION_ERROR, Player2_EventScript_CableLinkFailed
-	goto_if_eq VAR_RESULT, LINKUP_FAILED_BATTLE_TOWER, Player2_EventScript_CableLinkFailed
+Player2_EventScript_WarpReset3F::
+	setvar VAR_ACTION_ON_FRAME, 2
+	setflag FLAG_DONT_FADE_IN_MAP
+	callnative IsPlayerOne
+	call_if_eq VAR_RESULT, TRUE, Player2_EventScript_SetWarpReset3FP1
+	call_if_eq VAR_RESULT, FALSE, Player2_EventScript_SetWarpReset3FP2
+	special CloseLinkAndWarp
 	end
 
-Player2_EventScript_CableLinkFailed::
-	clearflag FLAG_DO_QUICK_CONNECTION
-	special CloseLink
-	message Player2_Text_LinkConnectionFailed
-	waitmessage
-	delay 60
-	special LoadPlayerParty
-	releaseall
-	end
-
-Player2_EventScript_TryWirelessLink::
-	setvar VAR_0x8004, LINK_GROUP_BATTLE_TOWER
-	goto Player2_EventScript_ChooseLeader
-	end
-
-Player2_EventScript_ChooseLeader::
-	message CableClub_Text_ChooseGroupLeaderOfTwo
-	waitmessage
-	multichoice 16, 6, MULTI_LINK_LEADER, FALSE
-	switch VAR_RESULT
-	case 0, Player2_EventScript_TryJoinGroup
-	case 1, Player2_EventScript_TryBecomeLeader
-	case 2, Player2_EventScript_CableLinkFailed
-	case MULTI_B_PRESSED, Player2_EventScript_CableLinkFailed
-	end
-
-Player2_EventScript_TryBecomeLeader::
-	call CableClub_EventScript_TryBecomeLinkLeader
-	goto_if_eq VAR_RESULT, LINKUP_SUCCESS, Player2_EventScript_DoLinkMultiBattle
-	goto_if_eq VAR_RESULT, LINKUP_FAILED, Player2_EventScript_ChooseLeader
-	goto_if_eq VAR_RESULT, LINKUP_RETRY_ROLE_ASSIGN, Player2_EventScript_TryBecomeLeader
-	goto_if_eq VAR_RESULT, LINKUP_FAILED_BATTLE_TOWER, Player2_EventScript_CableLinkFailed
-	release
+Player2_EventScript_SetWarpReset3FP1::
+	setwarp MAP_VOLCANION_CAVE_3F, 15, 32
 	return
 
-Player2_EventScript_TryJoinGroup::
-	call CableClub_EventScript_TryJoinLinkGroup
-	goto_if_eq VAR_RESULT, LINKUP_SUCCESS, Player2_EventScript_DoLinkMultiBattle
-	goto_if_eq VAR_RESULT, LINKUP_FAILED, Player2_EventScript_ChooseLeader
-	goto_if_eq VAR_RESULT, LINKUP_RETRY_ROLE_ASSIGN, Player2_EventScript_TryJoinGroup
-	goto_if_eq VAR_RESULT, LINKUP_FAILED_BATTLE_TOWER, Player2_EventScript_CableLinkFailed
-	release
+Player2_EventScript_SetWarpReset3FP2::
+	setwarp MAP_VOLCANION_CAVE_3F, 17, 32
 	return
 
-Player2_EventScript_DoLinkMultiBattle::
-	clearflag FLAG_DO_QUICK_CONNECTION
-	special DoLinkMultiBattle
-	waitstate
-	tower_closelink
-	specialvar VAR_RESULT, GetBattleOutcome
-	goto_if_ne VAR_RESULT, B_OUTCOME_WON, Player2_EventScript_Lost
-	goto_if_unset FLAG_DEFEATED_VOLCANION_CAVE_1F_GOLEM, VolcanionCave_1F_EventScript_DefeatedGolem
-Player2_EventScript_Lost::
-	playmoncry SPECIES_GOLEM_ALOLA, CRY_MODE_ENCOUNTER
-	message VolcanionCave_1F_Text_GolemCry
-	waitmoncry
-	waitmessage
-	goto Player2_EventScript_Reconnect
+Player2_EventScript_Warp2F::
+	setvar VAR_ACTION_ON_FRAME, 2
+	setvar VAR_VOLCANION_CAVE_2F_STATE, 2
+	setflag FLAG_DONT_FADE_IN_MAP
+	setwarp MAP_VOLCANION_CAVE_2F, 22, 77
+	special CloseLinkAndWarp
 	end
 
-Player2_Text_ClosingOverworldLink::
-	.string "Closing overworld link…$"
-
-Player2_Text_ReconnectingForBattle::
-	.string "Reconnecting for battle…$"
-
-Player2_Text_ReconnectingForOverworld::
-	.string "Reconnecting for overworld…$"
-
-Player2_Text_InitiatingLinkBattle:
-	.string "Initiating link battle.$"
-
-Player2_Text_LinkConnectionFailed:
-	.string "Link failed.$"
+EventScript_Player2_Resync::
+	lock
+	fadescreen FADE_TO_BLACK
+	setflag FLAG_WAIT_FOR_UPDATE_POSITION
+	enqueueplayer2command P2_CMD_REQUEST_POSITION
+EventScript_Player2_WaitResync::
+	delay 1
+	goto_if_set FLAG_WAIT_FOR_UPDATE_POSITION, EventScript_Player2_WaitResync
+	fadescreen FADE_FROM_BLACK
+	release
+	end

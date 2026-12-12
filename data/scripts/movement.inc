@@ -19,7 +19,7 @@ Common_Movement_FacePlayer:
 	face_player
 	step_end
 
-Common_Movement_FacePlayer2:
+Common_Movement_FacePlayer2::
 	face_player_2
 	step_end
 
@@ -281,4 +281,12 @@ Common_Movement_JumpRight::
 
 Common_Movement_RockSmashBreak::
 	rock_smash_break
+	step_end
+
+Common_Movement_Levitate::
+	levitate
+	step_end
+
+Common_Movement_StopLevitate::
+	stop_levitate
 	step_end

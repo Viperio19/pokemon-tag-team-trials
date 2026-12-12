@@ -382,6 +382,11 @@
 	.2byte \song
 	.endm
 
+	.macro playse_multiplayer song:req
+	playse \song
+	enqueueplayer2command P2_CMD_PLAY_SE, \song
+	.endm
+
 	@ Blocks script execution until the currently-playing sound (triggered by playse) finishes playing.
 	.macro waitse
 	.byte SCR_OP_WAITSE
@@ -698,6 +703,11 @@
 		.endif
 	.endm
 
+	.macro removeobject_multiplayer localId:req, map
+	removeobject \localId, \map
+	enqueueplayer2command P2_CMD_REMOVE_OBJECT, \localId
+	.endm
+
 	@ Attempts to spawn the specified (localId) object the specified map.
 	@ Note that unlike removeobject this does not modify the object's flag.
 	@ If no map is specified, then the current map is used.
@@ -760,7 +770,7 @@
 	.macro turnobject localId:req, direction:req
 	.byte SCR_OP_TURNOBJECT
 	.2byte \localId
-	.byte \direction
+	.2byte \direction
 	.endm
 
 	NULL = 0
@@ -2034,6 +2044,14 @@
 	.2byte \arg3
 	.endm
 
+	.macro enqueueplayer2varcommand command:req, arg1=0, arg2=0, arg3=0
+	.byte SCR_OP_ENQUEUEPLAYER2VARCOMMAND
+	.2byte \command
+	.2byte \arg1
+	.2byte \arg2
+	.2byte \arg3
+	.endm
+
 	.macro dynmultistack left:req, top:req, ignoreBPress:req, maxBeforeScroll:req, shouldSort:req, initialSelected:req, callbacks:req
 	_dynmultichoice \left, \top, \ignoreBPress, \maxBeforeScroll, \shouldSort, \initialSelected, \callbacks, NULL
 	.endm
@@ -3070,6 +3088,25 @@
 	braillemessage \text
 	getbraillestringwidth \text
 	call EventScript_BrailleCursorWaitButton
+	.endm
+
+	.macro jumpholep2 movement:req, exit:req, p2exit:req
+	lock
+	enqueueplayer2command P2_CMD_HIDE_OBJECT, LOCALID_PLAYER_2
+	hideplayer
+	playse SE_FALL
+	waitse
+	delay 16
+	applymovement LOCALID_PLAYER, \movement
+	waitmovement 0
+	delay 16
+	getplayerxy VAR_0x8004, VAR_0x8005
+	enqueueplayer2command P2_CMD_MOVE_PLAYER, VAR_0x8004, VAR_0x8005
+	playse SE_LEDGE
+	applymovement LOCALID_PLAYER, \exit, \p2exit
+	waitmovement 0
+	release
+	end
 	.endm
 
 	.macro jumphole movement:req, exit:req

@@ -860,13 +860,38 @@ static void Task_StartWiredCableClubBattle(u8 taskId)
     switch (task->tState)
     {
     case 0:
-        FadeScreen(FADE_TO_BLACK, 0);
+        gBattleTypeFlags = BATTLE_TYPE_DOUBLE | BATTLE_TYPE_LINK | BATTLE_TYPE_MULTI | BATTLE_TYPE_TOWER_LINK_MULTI | BATTLE_TYPE_MULTIPLAYER;
+
+        TRAINER_BATTLE_PARAM.opponentA = TRAINER_TEAM_ROCKET_DUO_VC_3F;
+        TRAINER_BATTLE_PARAM.opponentB = 0xFFFF;
+
+        if (FlagGet(FLAG_LINK_MULTI_TRAINER_BATTLE))
+        {
+            gBattleTypeFlags |= BATTLE_TYPE_TRAINER;
+            CreateNPCTrainerParty(&gParties[B_TRAINER_OPPONENT_A][0], TRAINER_BATTLE_PARAM.opponentA);
+        }
+        else
+        {
+            gBattleTypeFlags |= BATTLE_TYPE_WILD_BOSS;
+        }
+        
+        if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES) == SPECIES_VOLCANION)
+        {
+            gBattleTypeFlags |= BATTLE_TYPE_LEGENDARY | BATTLE_TYPE_WILD_BOSS;
+            PlayMapChosenOrBattleBGM(MUS_VS_VOLCANION);
+            BattleTransition_StartOnField(B_TRANSITION_BLUR);
+        }
+        else
+        {
+            PlayMapChosenOrBattleBGM(0);
+            BattleTransition_StartOnField(GetWildBattleTransition());
+        }
         gLinkType = LINKTYPE_BATTLE;
         ClearLinkCallback_2();
         task->tState++;
         break;
     case 1:
-        if (!gPaletteFade.active)
+        if (IsBattleTransitionDone() == TRUE)
             task->tState++;
         break;
     case 2:
@@ -883,14 +908,7 @@ static void Task_StartWiredCableClubBattle(u8 taskId)
             task->tState++;
         break;
     case 5:
-        if (gLinkPlayers[0].trainerId & 1)
-            PlayMapChosenOrBattleBGM(MUS_VS_GYM_LEADER);
-        else
-            PlayMapChosenOrBattleBGM(MUS_VS_TRAINER);
-
-        SetLinkBattleTypeFlags(gSpecialVar_0x8004);
         CleanupOverworldWindowsAndTilemaps();
-        TRAINER_BATTLE_PARAM.opponentA = TRAINER_LINK_OPPONENT;
         SetMainCallback2(CB2_InitBattle);
         gMain.savedCallback = CB2_ReturnFromCableClubBattle;
         DestroyTask(taskId);
@@ -1000,11 +1018,11 @@ static void CB2_ReturnFromUnionRoomBattle(void)
     case 1:
         if (!gReceivedRemoteLinkPlayers)
         {
-            SetMainCallback2(CB2_ReturnToField);
+            SetMainCallback2(CB2_ReturnToFieldLink);
         }
         break;
     case 2:
-        SetMainCallback2(CB2_ReturnToField);
+        SetMainCallback2(CB2_ReturnToFieldLink);
         break;
     }
     RunTasks();
@@ -1035,12 +1053,7 @@ void CB2_ReturnFromCableClubBattle(void)
         }
     }
 
-    if (InUnionRoom() == TRUE)
-        gMain.savedCallback = CB2_ReturnFromUnionRoomBattle;
-    else
-        gMain.savedCallback = CB2_ReturnToFieldFromMultiplayer;
-
-    SetMainCallback2(CB2_SetUpSaveAfterLinkBattle);
+    SetMainCallback2(CB2_ReturnFromUnionRoomBattle);
 }
 
 void CleanupLinkRoomState(void)
@@ -1069,7 +1082,6 @@ static void Task_EnterCableClubSeat(u8 taskId)
     switch (task->tState)
     {
     case 0:
-        ShowFieldMessage(gText_PleaseWaitForLink);
         task->tState = 1;
         break;
     case 1:
@@ -1173,6 +1185,7 @@ static void Task_StartWirelessTrade(u8 taskId)
     case 3:
         if (IsLinkTaskFinished())
         {
+            VarSet(VAR_P2_INTERACTION_STATE, 0);
             CreateTask_CreateTradeMenu();
             DestroyTask(taskId);
         }

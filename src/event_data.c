@@ -58,17 +58,18 @@ void InitEventData(void)
 
 void ClearTempFieldEventData(void)
 {
-    if (!FlagGet(FLAG_DOING_PLAYER_SWITCH))
+    if (!FlagGet(FLAG_DOING_PLAYER_SWITCH) && !(IS_MULTIPLAYER && !FlagGet(FLAG_RESET_ROOM)))
     {
         memset(&gSaveBlock1Ptr->flags[TEMP_FLAGS_START / 8], 0, TEMP_FLAGS_SIZE);
         memset(&gSaveBlock1Ptr->vars[TEMP_ISH_VARS_START - VARS_START], 0, TEMP_ISH_VARS_SIZE);
+        FlagClear(FLAG_SYS_USE_STRENGTH);
     }
     memset(&gSaveBlock1Ptr->vars[TEMP_VARS_START - VARS_START], 0, TEMP_VARS_SIZE - TEMP_ISH_VARS_SIZE);
     FlagClear(FLAG_SYS_ENC_UP_ITEM);
     FlagClear(FLAG_SYS_ENC_DOWN_ITEM);
-    FlagClear(FLAG_SYS_USE_STRENGTH);
     FlagClear(FLAG_SYS_CTRL_OBJ_DELETE);
     FlagClear(FLAG_NURSE_UNION_ROOM_REMINDER);
+    VarSet(VAR_P2_INTERACTION_STATE, 0);
 }
 
 void ClearDailyFlags(void)
